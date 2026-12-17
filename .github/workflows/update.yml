@@ -1,0 +1,103 @@
+name: Update
+
+# Once a week the area code data is built again from its sources (npm run update). When it
+# changed, the release bot opens a pull request with the summary of the change and
+# change_scope: revision, so merging it releases a new revision. See "Data" in README.md.
+#
+# An update that removes no area code and changes at most the share of records that
+# update/config.json allows merges by itself, like any other pull request of the bot. Any
+# other update opens as a draft: Rules does not merge a draft, so it waits until a person has
+# looked at it and marked it ready. It can also be started by hand: Actions, Update, Run
+# workflow, or
+#   gh workflow run update.yml
+on:
+  schedule:
+    - cron: '23 7 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One update at a time; a second one waits for the first.
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+env:
+  BRANCH: update-data
+
+jobs:
+  update:
+    name: Update the data
+    runs-on: ubuntu-latest
+    steps:
+      # A pull request opened with the token of the workflow itself would start no checks.
+      # The bot's token does.
+      - name: Bot token
+        id: bot
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          token: ${{ steps.bot.outputs.token }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # The update runs TypeScript, prettier and zod, packages used only to develop areacodes.
+      # npm ci installs the lock file, checked against its hashes, and runs no script of a package.
+      - name: Install what the update needs
+        run: npm ci --ignore-scripts
+      - name: Build the data from its sources
+        run: npm run update -- "$RUNNER_TEMP/update.json"
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          BOT_NAME: ${{ steps.bot.outputs.app-slug }}[bot]
+          REPO: ${{ github.repository }}
+          REPORT: ${{ runner.temp }}/update.json
+          BODY: ${{ runner.temp }}/body.md
+        run: |
+          set -eu
+          if git diff --quiet -- src/data.ts; then
+            echo "The data did not change."
+            exit 0
+          fi
+          safe="$(node -p "require(process.env.REPORT).safe")"
+          {
+            node -p "require(process.env.REPORT).summary"
+            echo
+            echo "Built by npm run update from the sources that update/config.json names."
+            echo
+            echo "change_scope: revision"
+          } > "$BODY"
+          pr="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open \
+            --json number,isDraft,autoMergeRequest \
+            --jq '.[0] // empty | "\(.number) \(.isDraft) \(.autoMergeRequest != null)"')"
+          open="" draft=false auto=false
+          [ -z "$pr" ] || read -r open draft auto <<< "$pr"
+          # An open pull request that this update does not let merge by itself is stopped
+          # before the push, so the push cannot be merged by an auto-merge set earlier.
+          if [ -n "$open" ] && [ "$safe" != true ]; then
+            [ "$auto" != true ] || gh pr merge "$open" --repo "$REPO" --disable-auto
+            [ "$draft" = true ] || gh pr ready "$open" --repo "$REPO" --undo
+          fi
+          bot_id="$(gh api "/users/$BOT_NAME" --jq .id)"
+          git config user.name "$BOT_NAME"
+          git config user.email "$bot_id+$BOT_NAME@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git commit -m "#14 Update the area code data from its sources" -- src/data.ts
+          git push --force origin "HEAD:refs/heads/$BRANCH"
+          if [ -z "$open" ]; then
+            set --
+            [ "$safe" = true ] || set -- --draft
+            gh pr create --repo "$REPO" --base main --head "$BRANCH" "$@" \
+              --title "Update the area code data from its sources" --body-file "$BODY"
+          else
+            gh pr edit "$open" --repo "$REPO" --body-file "$BODY"
+            if [ "$safe" = true ] && [ "$draft" = true ]; then
+              gh pr ready "$open" --repo "$REPO"
+            fi
+          fi

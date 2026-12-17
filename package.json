@@ -1,51 +1,84 @@
 {
-	"name": "areacodes",
-	"description": "An area code lookup tool. Query by phone number, or just export the entire list in object form.",
-	"version": "0.2.1",
-	"author": "Anthony Hildoer <anthony@bluerival.com>",
-	"contributors": [
-		{
-			"name": "Anthony Hildoer",
-			"email": "anthony@bluerival.com"
-		},
-		{
-			"name": "Andy Coenen",
-			"email": "andrew.coenen@gmail.com"
-		},
-		{
-			"name": "Seth Rogers",
-			"email": "sethhrogers@gmail.com"
-		}
-	],
-	"repository": {
-		"type": "git",
-		"url": "git@github.com:BlueRival/node-areacodes.git"
-	},
-	"dependencies": {
-		"doublescore": "0.3.7"
-	},
-	"devDependencies": {
-		"@turf/turf": "^5.1.6",
-		"async": "2.6.2",
-		"cheerio": "^1.0.0-rc.2",
-		"csv-parser": "2.1.0",
-		"mocha": "6.0.0",
-		"request": "2.88.0",
-		"shapefile": "0.6.6"
-	},
-	"keywords": [
-		"areacode",
-		"gps",
-		"geocoding",
-		"city",
-		"state"
-	],
-	"main": "lib/areacodes.js",
-	"engines": {
-		"node": ">=6.0.0"
-	},
-	"scripts": {
-		"test": "./node_modules/mocha/bin/mocha --reporter=landing --exit --bail"
-	},
-	"license": "MIT"
+  "name": "areacodes",
+  "version": "1.0.0",
+  "description": "The area codes of the North American Numbering Plan, in memory: look up a phone number, find codes by place, sort them by distance from a point, or take the whole dataset. No dependencies.",
+  "author": "Anthony Hildoer <anthony@bluerival.com>",
+  "contributors": [
+    {
+      "name": "Anthony Hildoer",
+      "email": "anthony@bluerival.com"
+    },
+    {
+      "name": "Andy Coenen",
+      "email": "andrew.coenen@gmail.com"
+    },
+    {
+      "name": "Seth Rogers",
+      "email": "sethhrogers@gmail.com"
+    }
+  ],
+  "homepage": "https://bluerival.com/oss/areacodes",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BlueRival/areacodes.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BlueRival/areacodes/issues"
+  },
+  "keywords": [
+    "areacode",
+    "area code",
+    "phone number",
+    "nanp",
+    "north american numbering plan",
+    "gps",
+    "geocoding",
+    "nearest",
+    "city",
+    "state",
+    "province"
+  ],
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "fast-check": "4.11.0",
+    "husky": "9.1.7",
+    "oxlint": "1.95.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "prettier": "3.10.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "build": "node bin/build.mts",
+    "format": "prettier --write .",
+    "lint": "npm run build && oxlint && node lint/suppressions.mts",
+    "typecheck": "tsc -p tsconfig.json",
+    "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json",
+    "test-watch": "vitest",
+    "test": "vitest run --coverage",
+    "prepack": "npm run build",
+    "prepare": "husky",
+    "bench": "npm run build && node bin/bench.mts",
+    "update": "npm run build && node bin/update.mts"
+  },
+  "license": "MIT",
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ]
 }

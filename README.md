@@ -1,144 +1,250 @@
-Area Codes
-========
+# areacodes
 
-Get the city, state and GPS coordinates of all (as far as we know) U.S. area codes and North American Toll-Free Numbers. Look them up one phone number at a time, or dump the entire DB object.
+[![Release](https://github.com/BlueRival/areacodes/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/areacodes/actions/workflows/release.yml)
+[![Security](https://github.com/BlueRival/areacodes/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/BlueRival/areacodes/actions/workflows/security.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/areacodes/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/areacodes)
+[![npm](https://img.shields.io/npm/v/areacodes)](https://www.npmjs.com/package/areacodes)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Area code data is relatively small, so this library stores the data internally, and loads it into memory. No web service calls or anything like that. It's fast baby.
+The area codes of the North American Numbering Plan, held in memory. Look up the area code of a
+phone number, find area codes by state, province, city or type, sort them by distance from a
+point, or take the whole dataset. No dependencies.
 
-Memory impact should be < 100KB.
+Home page: https://bluerival.com/oss/areacodes
 
-### A Note on Accuracy
+## Install
 
-Area codes are not geographically precise things. Technically some spam country borders, let alone stick to a single 
-city, or even U.S. State. Therefore it is best to treat all the geographic data as good to within +/- 200 miles. 
-
-
-Data Source
-========
-
-Raw list of Area Codes and associated U.S. States pulled from https://www.nationalnanpa.com/nanp1/npa_report.csv. Some not-yet published area codes where identified via https://areacode.org, such a area codes slated for future use, but not yet assigned.
-
-City names added from https://nationalnanpa.com/enas/displayNpaCityReport.do by selecting the city at the top of the list of cities serviced by the area code.
-
-Shape data for GPS information provided by https://www.sciencebase.gov/catalog/item/4f4e4a19e4b07f02db605716. Area code GPS point is calculated using the Centroid of all polygon coordinates for the area code coverage area.
-
-Any missing City, State and/or GPS information is back-filled using https://nominatim.openstreetmap.org, using City, State to back-fill missing GPS, or by using GPS to back-fill City, State.
-
-Usage
-========
-
-Pull by phone number (include country code or not, but only 1, United States, is supported). Also, many phone number formats
-are supported:
-
-```txt
-+1-###-###-####
-1-###-###-####
-###-###-####
-+1 (###) ###-####
-1 (###) ###-####
-(###) ###-####
-+1.###.###.####
-1.###.###.####
-###.###.####
-+1##########
-1##########
-##########
-etc.
+```sh
+npm install areacodes
 ```
 
-Basically, if there are 10-11 digits (first digit being 1 if 11) in the format, it should parse fine.
+Node.js 22.18 or later.
 
-```javascript
-let AreaCodes = require( 'areacodes' );
+## Usage
 
-let areaCodes = new AreaCodes();
+Every function returns a promise.
 
-areaCodes.get( '+1-303-123-4567', function( err, data ) {
-	console.error( 'city/state/GPS', data );
-} );
+```js
+const areaCodes = require('areacodes');
+// or: import * as areaCodes from 'areacodes';
 
-/** output:
-{
-  "type": "local", 
-  "city": "Aurora",
-  "state": "Colorado",
-  "stateCode": "CO",
-  "location": {
-    "latitude": 39.729431,
-    "longitude": -104.831919
-  }
-}
-*/
+const record = await areaCodes.lookup('+1 (303) 555-1234');
+// { areaCode: '303', type: 'geographic', country: 'US', region: 'CO',
+//   regionName: 'Colorado', city: 'Denver',
+//   location: { latitude: 39.899441, longitude: -104.748683 },
+//   overlays: ['720', '983'] }
 
+const nearby = await areaCodes.nearest(
+  { latitude: 40.7128, longitude: -74.006 },
+  { limit: 3 },
+);
+// [{ areaCode: { areaCode: '212', ... }, distanceKm: 0.2 }, ...]
+
+const colorado = await areaCodes.find({ country: 'US', region: 'CO' });
+const everything = await areaCodes.all();
 ```
 
-Get entire DB:
+## Functions
 
-```
-let AreaCodes = require( 'areacodes' );
+### all()
 
-let areaCodes = new AreaCodes();
+Every area code, sorted by code.
 
-areaCodes.getAll( function( err, data ) {
-	console.error( 'all area codes', data );
-} );
-```
+### get(areaCode)
 
-Contribute
-========
+The record of an area code given as three digits, such as `'303'`. Resolves to `undefined`
+when the code is not in the dataset.
 
-If you want to help contribute to the library, this is how development goes. In all cases, make sure that you only add
-new test cases to the test suite in the test directory. The only time we should consider deleting/editing old test cases
-is if we are doing a non-backward compatible change. 
+### lookup(phoneNumber)
 
-Make sure your pull-requests go to the develop branch only. 
+The record of the area code of a phone number. The number may be written with spaces, dashes,
+dots and parentheses, with or without the country code 1, and with a leading `+` when the
+country code follows: `3035551234`, `(303) 555-1234`, `1-303-555-1234`, `+1 303 555 1234`.
 
-## To Update Data
+- Rejects with `InvalidInputError` when the text is not a phone number of the plan: letters, an
+  extension, too few or too many digits, a country code other than 1, or an area code or
+  exchange that starts with 0 or 1.
+- Resolves to `undefined` when the number is valid but its area code is not in the dataset.
 
-If you want to help update data, look at the update.js file. This is how we currently pull down data from all the data
-sources and mash it into lib/data.json. Notice that we merge new data in, and don't delete old data. This is because there
-is no expectation that existing area code data will change much. Even if an existing area code is expanded to cover new
-geographic regions, we are OK with the GPS coordinates remaining approximate, to within +/- 200 miles. To run the update
-method as is, simply execute:
+### find(query)
 
-```node update.js```
+The area codes that match every field of the query, sorted by code. A field left out matches
+everything, so `find({})` is the same as `all()`.
 
-If new data is found, the lib/data.json file will be updated. Although update.js does some validation, you must also run
-the full test suite before committing the new data file. Do so like this:
+| Field     | Matches                                                          |
+| --------- | ---------------------------------------------------------------- |
+| `type`    | `'geographic'`, `'toll-free'` or `'non-geographic'`              |
+| `country` | ISO 3166-1 alpha-2 code, such as `'US'` or `'CA'`                |
+| `region`  | State or province code, such as `'CO'` or `'ON'`                 |
+| `city`    | The main city of the code, without regard to upper or lower case |
 
-```npm test```
+### nearest(point, options)
 
-All tests passed? Great, issue your pull request.
+The area codes nearest to a point first, each with its distance in kilometers along the surface
+of the earth. `point` is `{ latitude, longitude }` in decimal degrees. `options` takes the fields
+of a query, and `limit`, the most codes to return. Codes without a location, such as toll-free
+codes, are left out.
 
-If you update the data sources themselves, or anything else in update.js, or lib/reference.js, you should still run both
-the `node update.js` and the `npm test` commands to verify that everything works end-to-end.
+Rejects with `InvalidInputError` when the point is not on the earth, or when `limit` is not a
+whole number of 1 or more.
 
-## Just editing lib/areacode.js
+## Records
 
-If you are just changing the code for how the in-memory database is loaded and accessed, you are only going to need to 
-edit the lib/areacode.js file. And, you will only need to run `npm test` to verify your changes. 
+| Field        | Value                                                         |
+| ------------ | ------------------------------------------------------------- |
+| `areaCode`   | The three digits, as text                                     |
+| `type`       | `'geographic'`, `'toll-free'` or `'non-geographic'`           |
+| `country`    | ISO 3166-1 alpha-2 code of the country                        |
+| `region`     | Code of the state or province                                 |
+| `regionName` | Name of the state or province                                 |
+| `city`       | The most populous place among the places the code serves      |
+| `location`   | `{ latitude, longitude }`: the middle of the places it serves |
+| `overlays`   | The other codes that serve the same area                      |
 
+A field a code does not have, such as the city of a toll-free code, is left out. Records are
+frozen: the same objects are handed to every caller, and none can change them.
 
-License
-========
+## Speed
 
-(The MIT License)
+The dataset is indexed once, in memory, when the package loads. `get`, `lookup` and `find` are
+lookups in that index. `nearest` measures the distance to every code with a location, a few
+hundred, and answers in tens of microseconds. `npm run bench` measures both on your machine.
 
-Copyright (c) 2019 BlueRival Software <support@bluerival.com>
+## Upgrading from 0.x
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the 'Software'), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
+Version 1 has no callbacks and no class.
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+| 0.x                                    | 1.x                                         |
+| -------------------------------------- | ------------------------------------------- |
+| `new AreaCodes().get(phone, callback)` | `await lookup(phone)`                       |
+| `new AreaCodes().getAll(callback)`     | `await all()`                               |
+| error `'phone number not valid'`       | rejects with `InvalidInputError`            |
+| error `'not found'`                    | resolves to `undefined`                     |
+| `type: 'local'`                        | `type: 'geographic'`                        |
+| `state`, `stateCode`                   | `regionName`, `region`, and a new `country` |
 
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+## Data
+
+The dataset is built from public sources by `npm run update`, which writes `src/data.ts`:
+
+- The area codes, their type, country, state or province, and overlays: the NPA report of the
+  North American Numbering Plan Administrator (https://www.nationalnanpa.com).
+- The places each code serves: the rate centers of the NANPA rate center report for the United
+  States and its territories, and the exchange areas of the central office code report of the
+  Canadian Numbering Administrator (https://www.cnac.ca) for Canada.
+- The names, locations and populations of those places: GeoNames (https://www.geonames.org),
+  licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+The places of a code are the rate centers or exchange areas that GeoNames knows by name. The
+codes of other countries of the plan have no state or province, so their city and location come
+from all the places GeoNames lists for the country. Codes not in service are left out.
+
+Every week a GitHub workflow runs the update. When the data changed, it opens a pull request,
+and merging that pull request publishes a new revision. An update that removes no area code and
+changes at most 10% of the records merges by itself. Any other update waits for a maintainer to
+review it.
+
+An update that waits for review opens as a draft pull request with the summary of the change.
+A maintainer compares the summary with the sources, and marks the pull request ready when the
+change is right; the release bot then merges it like any other. When the change is wrong, the
+fix goes into `update/` with a test, and the next run builds the data again.
+
+An update stops when a source does not answer, or when it finds a value it does not know, for
+example a new column or a new type of code. It then opens no pull request, and the failed run
+of the Update workflow names what it did not know. The fix goes into `update/` with a test in
+`test/update`, and the update runs again by hand: Actions, Update, Run workflow, or
+`gh workflow run update.yml`. The addresses of the sources and the share of records an update
+may change and still merge by itself are in `update/config.json`.
+
+## Contribute
+
+Fork the repository on GitHub, make a branch from `main`, and open a pull request against
+`main`.
+
+- Work on areacodes with the latest LTS version of Node.js, which is Node.js 26 today. `.nvmrc`
+  names it, so `nvm use` selects it. Lint, the type check, the build and the release run on
+  that version only. Older versions are used for one thing: testing that areacodes still runs
+  on them. `engines` in `package.json` says which versions those are. From the day a newer LTS
+  version exists than the one `.nvmrc` names, every pull request fails until areacodes is moved
+  to it. `.github/workflows/ci.yml` says how.
+- The source is TypeScript, in `src`. `npm run build` compiles it into `dist`, which is what the
+  package publishes. `dist` is not in git. `src/data.ts` is written by `npm run update` and is
+  not edited by hand: see [Data](#data).
+- The update is in `update`, and the scripts in `bin`, `lint` and `.github/scripts` are
+  TypeScript too. Node.js runs them as they are, with no build before them. The scripts in
+  `.github/scripts` do what [Releases](#releases) describes.
+- The published package has no dependencies, and stays that way.
+- Run `npm run lint`, `npm run typecheck` and `npm test` before you open the pull request. A
+  commit runs them too. The pull request runs them again on Node.js 26, and runs the tests on
+  each older version Node.js still supports, on Linux and on macOS.
+- Add tests with your change. `npm test` fails when coverage is below 100% of lines, branches,
+  functions and statements. The tests never reach the network: every source of the update is a
+  mock. Where the tests are:
+  - `test/unit`: the library.
+  - `test/update`: the update, with mocks for every source.
+  - `test/lint`: the lint rules of our own.
+  - `test/release`: the scripts of the release.
+  - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
+    builds the package and checks them, once loaded with `require` and once with `import`.
+  - `test/real`: the real runs. The pull request packs the package as it is published,
+    installs it as a user gets it, and loads it with `require` and with `import` on each
+    supported version of Node.js.
+- A change that adds or changes a promise of this README adds or changes its line in
+  `test/FEATURES.md`, with the test that checks it.
+- `npm run bench` measures the speed of the library on your machine.
+- Code style and patterns must conform to `.oxlintrc.json` and to Prettier. The lint covers
+  every JavaScript and TypeScript file, and limits how long, how branched and how hard to
+  follow a function in `src`, `update`, `lint`, `bin` and `.github/scripts` may be. The lint
+  rules of our own are in `lint/rules.mts`. `npm run lint` builds the package first.
+- No `any`, no `unknown`, no type assertion, no `!` after a value, and no function that calls
+  itself. `npm run lint` fails on each of them.
+- No comment that switches a lint rule or the type check off for the code next to it, such as
+  `// oxlint-disable-next-line` or `// @ts-ignore`. `npm run lint` fails on each of them. A rule
+  changes only in `.oxlintrc.json` or `tsconfig.json`.
+
+### Releases
+
+Every change reaches `main` through a pull request, and every merged pull request is a release
+on npm, under the tag `latest`.
+
+Each GitHub release has the package exactly as npm has it, with its build provenance signed
+through Sigstore: which workflow built it, from which commit. To check that a package was built
+by the release workflow of this repository:
+`gh attestation verify areacodes-<version>.tgz --repo BlueRival/areacodes`.
+
+1. The pull request description has one line that states the scope of the change:
+   - `change_scope: revision` for a fix, a data update, or a change users do not notice. 1.2.3
+     becomes 1.2.4.
+   - `change_scope: minor` for a new feature that keeps existing code working. 1.2.3 becomes
+     1.3.0.
+   - `change_scope: major` for a change that can break existing code. 1.2.3 becomes 2.0.0.
+2. The release bot adds a commit to the branch that sets that version in `package.json` and
+   `package-lock.json`. Do not set the version by hand. In a pull request from a fork the bot
+   cannot push, so there the author sets it, and a check says which version it must be.
+3. Every check that the pull request runs has to pass before the merge: lint, the type check,
+   the tests on each supported version of Node.js on Linux and macOS, the real runs on Linux
+   (x86 and arm64) and macOS, CodeQL, the dependency review and npm audit. The last job of CI
+   writes into the summary of the run how long the run took, against the limit in
+   `.github/test-time.json`.
+4. The release bot approves the pull request and merges it as soon as the required checks pass.
+   The rule set of `main` requires that approval. A draft waits until it is marked ready. A
+   pull request from a fork is merged by a maintainer through the Merge workflow: Actions,
+   Merge, Run workflow, or `gh workflow run merge.yml -f pull_request=<number>`.
+5. Merging tags the commit `v<version>`, and the tag publishes the package to npm and creates
+   the GitHub release. When the tag has the same code as the commit whose checks passed, and
+   the package is the same, byte for byte, that package is published; otherwise the real runs
+   on Linux are repeated first. Releases run one at a time, in the order of their tags, and a
+   release finishes only once npm shows its version. When GitHub cancels a job of a release or
+   of CI because no runner took it, the Re-run workflow runs the failed jobs again, up to 3
+   attempts of the run in all. A release that fails for any other reason is run again by hand:
+   Actions, Release, Run workflow, or `gh workflow run release.yml -f tag=v<version>`. If a
+   higher version reached npm in the meantime, the release is published under the npm tag
+   `previous`, and `latest` stays on the higher version.
+6. Every other open pull request is rebuilt on the new `main` and gets its next version.
+
+A pull request from Dependabot needs no scope line. It counts as a revision, and it is merged
+and released by itself once every check passes.
+
+## License
+
+MIT

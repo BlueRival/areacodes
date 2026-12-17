@@ -1,0 +1,33 @@
+// The configuration of the update: where each source is, and the share of changed records an
+// update may merge with no person reviewing it.
+
+import { z } from 'zod';
+
+const URL_TEXT = z.url({ protocol: /^https$/u });
+const ARCHIVE = z.object({ url: URL_TEXT, entry: z.string().min(1) });
+
+const CONFIG = z.object({
+  /** The NANPA NPA report, CSV. */
+  plan: URL_TEXT,
+  /** The NANPA rate center report, XLSX. */
+  rateCenters: URL_TEXT,
+  /** The CNAC central office code report: a zip archive and the CSV file in it. */
+  exchangeAreas: ARCHIVE,
+  /** The GeoNames places: a zip archive and the dump file in it. */
+  places: ARCHIVE,
+  /** The share of changed records, 0 to 1, that may merge with no person reviewing it. */
+  maxChangedShare: z.number().min(0).max(1),
+});
+
+export type Config = z.output<typeof CONFIG>;
+
+/** The configuration in the text of a JSON file. Throws an error that names every problem. */
+export function parseConfig(text: string): Config {
+  const result = CONFIG.safeParse(JSON.parse(text));
+  if (!result.success) {
+    throw new Error(
+      `the update configuration:\n${z.prettifyError(result.error)}`,
+    );
+  }
+  return result.data;
+}
