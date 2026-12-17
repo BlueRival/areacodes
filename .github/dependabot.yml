@@ -1,0 +1,14 @@
+# Dependabot opens a pull request each week for every package and every GitHub Action that has a
+# new version. Each one counts as a revision and is merged and released by itself once every
+# check passes (README.md, "Releases").
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  # "/" covers the workflows in .github/workflows.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
