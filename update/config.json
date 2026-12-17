@@ -1,0 +1,13 @@
+{
+  "plan": "https://reports.nanpa.com/public/npa_report.csv",
+  "rateCenters": "https://reports.nanpa.com/public/NPARateCenterAllStatesReport.XLSX",
+  "exchangeAreas": {
+    "url": "https://www.cnac.ca/data/COCodeStatus_ALL.zip",
+    "entry": "COCodeStatus_ALL.csv"
+  },
+  "places": {
+    "url": "https://download.geonames.org/export/dump/cities1000.zip",
+    "entry": "cities1000.txt"
+  },
+  "maxChangedShare": 0.1
+}

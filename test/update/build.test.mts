@@ -256,6 +256,24 @@ describe('buildAreaCodes', () => {
     });
   });
 
+  it('places an exchange named after an area at the places of the area', () => {
+    const MN = { geoNamesCountry: 'US', admin1: 'MN' };
+    const built = buildAreaCodes(
+      sources({
+        codes: [code({ code: '612', location: 'MN' })],
+        exchanges: [exchange('612', 'MN', 'TWIN CITIES')],
+        places: [
+          place('Minneapolis', MN, [44.98, -93.26, 410_000]),
+          place('Saint Paul', MN, [44.94, -93.09, 303_000]),
+        ],
+      }),
+    );
+    expect(built[0]).toMatchObject({
+      city: 'Minneapolis',
+      location: { latitude: 44.960032, longitude: -93.17497 },
+    });
+  });
+
   it('takes the most populous of the places that share a name', () => {
     const built = buildAreaCodes(
       sources({

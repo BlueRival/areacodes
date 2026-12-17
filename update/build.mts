@@ -9,6 +9,7 @@
 
 import type { AreaCode, Location } from '../src/types.ts';
 import {
+  AREA_NAMES,
   COUNTRIES,
   LOCATION_REGIONS,
   REGIONS,
@@ -170,18 +171,25 @@ function area(planCode: PlanCode): Area {
   return { country, regions: codes.map(code => region(code, problem)) };
 }
 
-function exchangePlace(
+// The places an exchange is named after: one place, or those of an area.
+function exchangePlaces(
   exchange: Exchange,
   context: Context,
-): Found | undefined {
+): readonly Found[] {
   const where = region(
     exchange.region,
     `${exchange.code}: the region ${exchange.region} of the exchange ${exchange.name} is not known`,
   );
-  const admin1 = where.geoNamesAdmin1 ?? '';
-  const key = nameKey(where.geoNamesCountry, admin1, exchange.name);
-  const place = context.byName.get(key);
-  return place === undefined ? undefined : { place, region: where };
+  const covered = AREA_NAMES.get(`${where.code}|${placeKey(exchange.name)}`);
+  return (covered ?? [exchange.name]).flatMap(name => {
+    const key = nameKey(
+      where.geoNamesCountry,
+      where.geoNamesAdmin1 ?? '',
+      name,
+    );
+    const place = context.byName.get(key);
+    return place === undefined ? [] : [{ place, region: where }];
+  });
 }
 
 const placesOf = (country: string, context: Context): readonly Place[] =>
@@ -215,10 +223,9 @@ function ownPlaces(
     return [];
   }
   const exchanges = context.exchanges.get(planCode.code) ?? [];
-  const found = exchanges.flatMap(exchange => {
-    const one = exchangePlace(exchange, context);
-    return one === undefined ? [] : [one];
-  });
+  const found = exchanges.flatMap(exchange =>
+    exchangePlaces(exchange, context),
+  );
   return unique(found.length > 0 ? found : wholeArea(where, context));
 }
 
