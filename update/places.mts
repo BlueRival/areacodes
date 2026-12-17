@@ -138,6 +138,14 @@ export const LOCATION_REGIONS: ReadonlyMap<string, readonly string[]> = new Map(
 );
 
 /**
+ * Rate centers and exchange areas named after an area rather than a place, by their region
+ * and name, with the GeoNames places the area covers.
+ */
+export const AREA_NAMES: ReadonlyMap<string, readonly string[]> = new Map([
+  ['MN|TWIN CITIES', ['Minneapolis', 'Saint Paul']],
+]);
+
+/**
  * The ISO 3166-1 alpha-2 codes of the COUNTRY names of the NANPA report. GeoNames files the
  * places of each country under the same code.
  */
