@@ -139,6 +139,11 @@ The places of a code are the rate centers or exchange areas that GeoNames knows 
 codes of other countries of the plan have no state or province, so their city and location come
 from all the places GeoNames lists for the country. Codes not in service are left out.
 
+Every week a GitHub workflow runs the update. When the data changed, it opens a pull request,
+and merging that pull request publishes a new revision. An update that removes no area code and
+changes at most 10% of the records merges by itself. Any other update waits for a maintainer to
+review it.
+
 ## License
 
 MIT
