@@ -12,6 +12,10 @@ set -eu
 package="${1:?the packed package}"
 target=.real/node_modules/areacodes
 mkdir -p "$target"
+# A package.json of its own, so a file in .real that loads areacodes by name gets the installed
+# package. Without it, Node.js resolves the name to the repository itself (a package may load
+# itself by its own name), and the run would test the working copy, not the packed package.
+printf '{ "private": true }\n' > .real/package.json
 tar -xzf "$package" -C "$target" --strip-components=1
 cp package-lock.json "$target/"
 npm ci --prefix "$target" --omit=dev --ignore-scripts
