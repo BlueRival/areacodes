@@ -238,11 +238,16 @@
       }
     },
     {
+      // The dataset is one record per area code, written by the update tool. Its length is
+      // the number of area codes, not a sign of a unit that does too much.
+      "files": ["src/data.ts"],
+      "rules": { "max-lines": "off" }
+    },
+    {
       // In a TypeScript file undefined is how a value that is absent is written.
       "files": ["**/*.js"],
       "rules": { "no-undefined": "error" }
     }
   ],
-  // lib holds the 2019 library until the rewrite of issue #11 replaces it.
-  "ignorePatterns": ["coverage", "dist", ".real", "lib"]
+  "ignorePatterns": ["coverage", "dist", ".real"]
 }
