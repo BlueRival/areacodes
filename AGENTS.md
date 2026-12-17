@@ -32,3 +32,4 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
 | `test/FEATURES.md`               | Adding or changing anything the README promises: each promise names its test.                            |
 | `.github/workflows/<name>.yml`   | Changing a workflow: the comment at its top says what it does and why.                                   |
 | SECURITY.md                      | Handling a report of a vulnerability.                                                                    |
+| `.agents/index.md`               | Adding a feature, fixing a bug or the data, adding or dropping a Node.js line, or releasing.             |
