@@ -1,6 +1,6 @@
 {
   "name": "areacodes",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "The area codes of the North American Numbering Plan, in memory: look up a phone number, find codes by place, sort them by distance from a point, or take the whole dataset. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [
@@ -72,7 +72,8 @@
     "test": "vitest run --coverage",
     "prepack": "npm run build",
     "prepare": "husky",
-    "bench": "npm run build && node bin/bench.mts"
+    "bench": "npm run build && node bin/bench.mts",
+    "update": "npm run build && node bin/update.mts"
   },
   "license": "MIT",
   "files": [
