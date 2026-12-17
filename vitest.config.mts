@@ -12,8 +12,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       reporter: ['text', 'lcov'],
-      include: ['src/**'],
-      // Every line and branch of src is run by a test. Keep it so.
+      include: ['src/**', 'update/**'],
+      // Every line and branch of the library and of the dataset updater is run by a test.
+      // Keep it so.
       thresholds: {
         lines: 100,
         branches: 100,
