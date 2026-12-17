@@ -30,14 +30,15 @@ const areaCodes = require('areacodes');
 
 const record = await areaCodes.lookup('+1 (303) 555-1234');
 // { areaCode: '303', type: 'geographic', country: 'US', region: 'CO',
-//   regionName: 'Colorado', city: 'Aurora',
-//   location: { latitude: 39.713461, longitude: -104.82857 }, overlays: [] }
+//   regionName: 'Colorado', city: 'Denver',
+//   location: { latitude: 39.899441, longitude: -104.748683 },
+//   overlays: ['720', '983'] }
 
 const nearby = await areaCodes.nearest(
   { latitude: 40.7128, longitude: -74.006 },
   { limit: 3 },
 );
-// [{ areaCode: { areaCode: '347', ... }, distanceKm: 6.6 }, ...]
+// [{ areaCode: { areaCode: '212', ... }, distanceKm: 0.2 }, ...]
 
 const colorado = await areaCodes.find({ country: 'US', region: 'CO' });
 const everything = await areaCodes.all();
@@ -89,16 +90,16 @@ whole number of 1 or more.
 
 ## Records
 
-| Field        | Value                                                             |
-| ------------ | ----------------------------------------------------------------- |
-| `areaCode`   | The three digits, as text                                         |
-| `type`       | `'geographic'`, `'toll-free'` or `'non-geographic'`               |
-| `country`    | ISO 3166-1 alpha-2 code of the country                            |
-| `region`     | Code of the state or province                                     |
-| `regionName` | Name of the state or province                                     |
-| `city`       | The main city the code serves                                     |
-| `location`   | `{ latitude, longitude }`: the middle of the area the code serves |
-| `overlays`   | The other codes that serve the same area                          |
+| Field        | Value                                                         |
+| ------------ | ------------------------------------------------------------- |
+| `areaCode`   | The three digits, as text                                     |
+| `type`       | `'geographic'`, `'toll-free'` or `'non-geographic'`           |
+| `country`    | ISO 3166-1 alpha-2 code of the country                        |
+| `region`     | Code of the state or province                                 |
+| `regionName` | Name of the state or province                                 |
+| `city`       | The most populous place among the places the code serves      |
+| `location`   | `{ latitude, longitude }`: the middle of the places it serves |
+| `overlays`   | The other codes that serve the same area                      |
 
 A field a code does not have, such as the city of a toll-free code, is left out. Records are
 frozen: the same objects are handed to every caller, and none can change them.
@@ -121,6 +122,22 @@ Version 1 has no callbacks and no class.
 | error `'not found'`                    | resolves to `undefined`                     |
 | `type: 'local'`                        | `type: 'geographic'`                        |
 | `state`, `stateCode`                   | `regionName`, `region`, and a new `country` |
+
+## Data
+
+The dataset is built from public sources by `npm run update`, which writes `src/data.ts`:
+
+- The area codes, their type, country, state or province, and overlays: the NPA report of the
+  North American Numbering Plan Administrator (https://www.nationalnanpa.com).
+- The places each code serves: the rate centers of the NANPA rate center report for the United
+  States and its territories, and the exchange areas of the central office code report of the
+  Canadian Numbering Administrator (https://www.cnac.ca) for Canada.
+- The names, locations and populations of those places: GeoNames (https://www.geonames.org),
+  licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+The places of a code are the rate centers or exchange areas that GeoNames knows by name. The
+codes of other countries of the plan have no state or province, so their city and location come
+from all the places GeoNames lists for the country. Codes not in service are left out.
 
 ## License
 
