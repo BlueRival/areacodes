@@ -1,0 +1,6 @@
+node_modules
+coverage
+dist
+.real
+# The 2019 library, replaced by issue #11.
+lib

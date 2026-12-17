@@ -9,9 +9,8 @@ Memory impact should be < 100KB.
 
 ### A Note on Accuracy
 
-Area codes are not geographically precise things. Technically some spam country borders, let alone stick to a single 
-city, or even U.S. State. Therefore it is best to treat all the geographic data as good to within +/- 200 miles. 
-
+Area codes are not geographically precise things. Technically some spam country borders, let alone stick to a single
+city, or even U.S. State. Therefore it is best to treat all the geographic data as good to within +/- 200 miles.
 
 Data Source
 ========
@@ -49,13 +48,13 @@ etc.
 Basically, if there are 10-11 digits (first digit being 1 if 11) in the format, it should parse fine.
 
 ```javascript
-let AreaCodes = require( 'areacodes' );
+let AreaCodes = require('areacodes');
 
 let areaCodes = new AreaCodes();
 
-areaCodes.get( '+1-303-123-4567', function( err, data ) {
-	console.error( 'city/state/GPS', data );
-} );
+areaCodes.get('+1-303-123-4567', function (err, data) {
+  console.error('city/state/GPS', data);
+});
 
 /** output:
 {
@@ -69,7 +68,6 @@ areaCodes.get( '+1-303-123-4567', function( err, data ) {
   }
 }
 */
-
 ```
 
 Get entire DB:
@@ -89,9 +87,9 @@ Contribute
 
 If you want to help contribute to the library, this is how development goes. In all cases, make sure that you only add
 new test cases to the test suite in the test directory. The only time we should consider deleting/editing old test cases
-is if we are doing a non-backward compatible change. 
+is if we are doing a non-backward compatible change.
 
-Make sure your pull-requests go to the develop branch only. 
+Make sure your pull-requests go to the develop branch only.
 
 ## To Update Data
 
@@ -101,12 +99,12 @@ is no expectation that existing area code data will change much. Even if an exis
 geographic regions, we are OK with the GPS coordinates remaining approximate, to within +/- 200 miles. To run the update
 method as is, simply execute:
 
-```node update.js```
+`node update.js`
 
 If new data is found, the lib/data.json file will be updated. Although update.js does some validation, you must also run
 the full test suite before committing the new data file. Do so like this:
 
-```npm test```
+`npm test`
 
 All tests passed? Great, issue your pull request.
 
@@ -115,9 +113,8 @@ the `node update.js` and the `npm test` commands to verify that everything works
 
 ## Just editing lib/areacode.js
 
-If you are just changing the code for how the in-memory database is loaded and accessed, you are only going to need to 
-edit the lib/areacode.js file. And, you will only need to run `npm test` to verify your changes. 
-
+If you are just changing the code for how the in-memory database is loaded and accessed, you are only going to need to
+edit the lib/areacode.js file. And, you will only need to run `npm test` to verify your changes.
 
 License
 ========
