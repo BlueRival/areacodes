@@ -35,9 +35,11 @@
     "test/**/*.ts",
     "test/lint/**/*.mts",
     "lint/**/*.mts",
+    "update/**/*.mts",
     "bin/**/*.mts",
     ".github/scripts/**/*.mts",
     "test/release/**/*.mts",
+    "test/update/**/*.mts",
     "test/real/**/*.mts",
     "vitest.config.mts"
   ]

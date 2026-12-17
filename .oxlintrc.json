@@ -107,13 +107,14 @@
         "typescript/prefer-promise-reject-errors": "error",
         "typescript/prefer-readonly": "error",
         // A parameter type that this code writes out lets nothing of the value be changed.
-        // A method counts as fixed. The Error of the language and the syntax node of the
-        // linter are types of others, and not ours to change.
+        // A method counts as fixed. The Error of the language, its byte arrays and views, which
+        // have no readonly form, and the syntax node of the linter are types of others, and not
+        // ours to change.
         "typescript/prefer-readonly-parameter-types": [
           "error",
           {
             "allow": [
-              { "from": "lib", "name": ["Error"] },
+              { "from": "lib", "name": ["Error", "Uint8Array", "DataView"] },
               { "from": "package", "name": ["Ranged"], "package": "oxlint" }
             ],
             "ignoreInferredTypes": true,
@@ -171,11 +172,12 @@
       }
     },
     {
-      // How large and how branched a unit may be: of the library, of a lint rule, of a
-      // script, and of the script that does the real runs. Not of a test.
+      // How large and how branched a unit may be: of the library, of a lint rule, of the
+      // dataset updater, of a script, and of the script that does the real runs. Not of a test.
       "files": [
         "src/**",
         "lint/**",
+        "update/**",
         "bin/**",
         ".github/scripts/**",
         "test/real/*.mts"
@@ -199,9 +201,9 @@
       }
     },
     {
-      // What the library and a lint rule may not read: the environment, the clock and random
-      // numbers are passed in.
-      "files": ["src/**", "lint/**"],
+      // What the library, a lint rule and the dataset updater may not read: the environment,
+      // the clock and random numbers are passed in.
+      "files": ["src/**", "lint/**", "update/**"],
       "rules": {
         "no-restricted-properties": [
           "error",
