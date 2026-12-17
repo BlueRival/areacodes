@@ -32,6 +32,7 @@ Each promise of the README, and the test that checks it. A change that adds or c
 
 ## Speed
 
-| Promise                                    | Checked by                                                                                          |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
-| nearest() answers in tens of microseconds. | index.test.ts "answers a nearest query in microseconds" (bar: under 500, to pass on a busy machine) |
+| Promise                                                            | Checked by                                                                                                                                    |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| nearest() measures the distance to each code with a location once. | cost.test.ts "measures the distance to each record with a location once, and no more"                                                         |
+| nearest() answers in tens of microseconds.                         | `npm run bench` prints the time on the machine it runs on (51 on a laptop). Time is not asserted in tests, because it depends on the machine. |

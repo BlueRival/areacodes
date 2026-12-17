@@ -71,7 +71,8 @@
     "test-watch": "vitest",
     "test": "vitest run --coverage",
     "prepack": "npm run build",
-    "prepare": "husky"
+    "prepare": "husky",
+    "bench": "npm run build && node bin/bench.mts"
   },
   "license": "MIT",
   "files": [

@@ -101,7 +101,7 @@ frozen: the same objects are handed to every caller, and none can change them.
 
 The dataset is indexed once, in memory, when the package loads. `get`, `lookup` and `find` are
 lookups in that index. `nearest` measures the distance to every code with a location, a few
-hundred, and answers in tens of microseconds.
+hundred, and answers in tens of microseconds. `npm run bench` measures both on your machine.
 
 ## Upgrading from 0.x
 

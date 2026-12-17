@@ -64,16 +64,4 @@ describe('the package', () => {
     const record = await get('303');
     expect(Object.isFrozen(record)).toBe(true);
   });
-
-  it('answers a nearest query in microseconds', async () => {
-    const point = { latitude: 40, longitude: -100 };
-    const rounds = 2000;
-    const start = performance.now();
-    for (let round = 0; round < rounds; round += 1) {
-      await nearest(point, { limit: 5 });
-    }
-    const microseconds = ((performance.now() - start) * 1000) / rounds;
-    // Measured near 50 on a laptop. The bar is set high enough that a busy machine passes.
-    expect(microseconds).toBeLessThan(500);
-  });
 });
