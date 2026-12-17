@@ -1,0 +1,82 @@
+name: CI
+
+# On every pull request. areacodes is worked on with the latest LTS version of Node.js, which
+# .nvmrc names: lint, the type check and the build run on that version only. The tests run
+# on that version, on each older version that Node.js still supports, and on the oldest
+# version of each line that package.json allows, on Linux and on macOS (Apple silicon and Intel).
+#
+# From the day a newer LTS version exists than the one .nvmrc names, the Pack job of the
+# real runs fails, and every real run with it. To move to the new version:
+#   1. Set .nvmrc to it.
+#   2. Add it to the list of versions here and in real.yml, and move "latest_lts" to it.
+#   3. In the rule set of the main branch on GitHub, add its two checks to the required
+#      checks: "Test (Node <version>)" and "Real run / Node <version>".
+on:
+  pull_request:
+  # Also by hand, for a branch that has no pull request.
+  workflow_dispatch:
+
+# A new push to a pull request cancels the run of the commit it replaces: only the newest
+# commit can be merged, and the old run would hold macOS runners that the others wait for.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # The jobs on Linux keep their names without the system: the rule set of the main branch
+    # requires them by those names.
+    name: Test (${{ matrix.system }}Node ${{ matrix.node }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS on Apple silicon (macos-latest) and on Intel (macos-15-intel), as GitHub
+        # hosts both for public repositories.
+        runner: [ubuntu-latest, macos-latest, macos-15-intel]
+        # 22.18.0: the oldest version package.json allows, so that claim is tested. The
+        # real runs test the library on 24.0.0. The tests here also run the development
+        # scripts, and Node.js before 24.3.0 prints a warning when it runs a TypeScript
+        # file, which the tests of those scripts count as a fault. So the 24 line is tested
+        # here from 24.3.0.
+        node: ['22.18.0', 22, '24.3.0', 24, 26]
+        include:
+          - runner: ubuntu-latest
+            system: ''
+          - runner: macos-latest
+            system: 'macOS arm64, '
+          - runner: macos-15-intel
+            system: 'macOS Intel, '
+          - runner: ubuntu-latest
+            node: 26
+            latest_lts: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      # The steps marked "if" are the work on areacodes itself, so they run on the latest LTS
+      # version only. The older versions only prove that areacodes runs on them.
+      - name: .nvmrc names this version
+        if: matrix.latest_lts
+        env:
+          NODE: ${{ matrix.node }}
+        run: test "$(cat .nvmrc)" = "$NODE"
+      - if: matrix.latest_lts
+        run: npm run lint
+      - if: matrix.latest_lts
+        run: npm run typecheck
+      - run: npm test
+      # Builds the package, then checks its types as a user of the package sees them.
+      - if: matrix.latest_lts
+        run: npm run typecheck:package
+
+  real:
+    name: Real run
+    uses: ./.github/workflows/real.yml
