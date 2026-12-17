@@ -1,5 +1,11 @@
 # areacodes
 
+[![Release](https://github.com/BlueRival/areacodes/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/areacodes/actions/workflows/release.yml)
+[![Security](https://github.com/BlueRival/areacodes/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/BlueRival/areacodes/actions/workflows/security.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/areacodes/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/areacodes)
+[![npm](https://img.shields.io/npm/v/areacodes)](https://www.npmjs.com/package/areacodes)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 The area codes of the North American Numbering Plan, held in memory. Look up the area code of a
 phone number, find area codes by state, province, city or type, sort them by distance from a
 point, or take the whole dataset. No dependencies.
