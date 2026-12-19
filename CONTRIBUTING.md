@@ -78,9 +78,15 @@ workflow built it, from which commit. To check that a package was built by the r
    Releases run one at a time, in the order of their tags. When GitHub cancels a job of a release or of CI because no
    runner took it, the Re-run workflow runs the failed jobs again, up to 3 attempts of the run in all. A release that
    fails for any other reason is run again by hand: Actions, Release, Run workflow, or
-   `gh workflow run release.yml -f tag=v<version>`. A release finishes only once npm shows its version. If a higher
-   version reached npm in the meantime, the release is published under the npm tag `previous`, and `latest` stays on
-   the higher version. Once the package is on npm, the release asks bluerival.com to deploy, so the home page shows
+   `gh workflow run release.yml -f tag=v<version>`. A release finishes only once npm shows its version.
+   A release publishes nothing unless:
+   - the tagged commit is the merge commit of a pull request into `main`, or into `main_v<major>` for an older major
+     line, and that branch's history holds it. Only the release bot may create, move or delete a `v*` tag;
+   - its version follows the highest version on npm below it by one step, and no higher version of its major line is
+     on npm. So versions reach npm in order, and none is skipped.
+
+   A version of an older major line is published under the npm tag `latest-<major>`, so `latest` stays on the newest
+   line. Once the package is on npm, the release asks bluerival.com to deploy, so the home page shows
    the new version within minutes.
 
 A pull request from Dependabot needs no scope line and no change log. It counts as a revision, and its one change log

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
 import {
   highestVersion,
-  mergedBranch,
   nextVersion,
   parseManifest,
   parsePulls,
@@ -10,6 +9,7 @@ import {
   publishTag,
   readChangeLog,
   readChangeScope,
+  releaseMerge,
   releaseOrderError,
   withRelease,
 } from '../../.github/scripts/release-rules.mts';
@@ -364,64 +364,64 @@ describe('withRelease', () => {
   });
 });
 
-function pull(merged: boolean, sha: string, base: string): string {
-  return JSON.stringify({ merged, mergeCommit: sha, base });
+function pull(merged: boolean, sha: string, base: string, number = 7): string {
+  return JSON.stringify({ number, merged, mergeCommit: sha, base });
 }
 
 function pulls(...items: readonly string[]): ReturnType<typeof parsePulls> {
   return parsePulls(`[${items.join(',')}]`);
 }
 
-describe('mergedBranch', () => {
+describe('releaseMerge', () => {
   const SHA = 'a'.repeat(40);
   const OTHER = 'b'.repeat(40);
 
-  it('is main for the merge commit of a pull request into main', () => {
-    assert.equal(
-      mergedBranch(
+  it('is the pull request whose merge commit is the commit, into main', () => {
+    assert.deepEqual(
+      releaseMerge(
         SHA,
         '4.1.13',
-        pulls(pull(true, OTHER, 'main'), pull(true, SHA, 'main')),
+        pulls(pull(true, OTHER, 'main', 6), pull(true, SHA, 'main', 9)),
       ),
-      'main',
+      { pull: 9, branch: 'main' },
     );
   });
 
   it("is the line branch for a merge into the branch of the version's major", () => {
-    assert.equal(
-      mergedBranch(SHA, '3.2.7', pulls(pull(true, SHA, 'main_v3'))),
-      'main_v3',
+    assert.deepEqual(
+      releaseMerge(SHA, '3.2.7', pulls(pull(true, SHA, 'main_v3'))),
+      { pull: 7, branch: 'main_v3' },
     );
   });
 
   it('throws for a commit that no merged pull request made', () => {
     const refused =
       /^Error: a{40} is not the merge commit of a pull request into main or main_v4\. Only those merges are released\.$/u;
-    assert.throws(() => mergedBranch(SHA, '4.1.13', pulls()), refused);
+    assert.throws(() => releaseMerge(SHA, '4.1.13', pulls()), refused);
     assert.throws(
-      () => mergedBranch(SHA, '4.1.13', pulls(pull(false, SHA, 'main'))),
+      () => releaseMerge(SHA, '4.1.13', pulls(pull(false, SHA, 'main'))),
       refused,
     );
     assert.throws(
-      () => mergedBranch(SHA, '4.1.13', pulls(pull(true, OTHER, 'main'))),
+      () => releaseMerge(SHA, '4.1.13', pulls(pull(true, OTHER, 'main'))),
       refused,
     );
   });
 
   it('throws for a merge into another branch, or into the line branch of another major', () => {
     assert.throws(
-      () => mergedBranch(SHA, '4.1.13', pulls(pull(true, SHA, 'develop'))),
+      () => releaseMerge(SHA, '4.1.13', pulls(pull(true, SHA, 'develop'))),
       /main_v4/u,
     );
     assert.throws(
-      () => mergedBranch(SHA, '3.2.7', pulls(pull(true, SHA, 'main_v2'))),
+      () => releaseMerge(SHA, '3.2.7', pulls(pull(true, SHA, 'main_v2'))),
       /main_v3/u,
     );
   });
 
   it('refuses a list that is not pull requests', () => {
     assert.throws(
-      () => parsePulls('[{"merged":true}]'),
+      () => parsePulls('[{"number":7,"merged":true}]'),
       /^Error: PULLS is not a list of pull requests:\n /u,
     );
     assert.throws(() => parsePulls('not json'), /JSON/u);

@@ -355,12 +355,13 @@ function skipError(
   );
 }
 
-// What the rules read of each pull request of a commit: whether it was merged, its merge
-// commit, and the branch it targets. The workflow picks these out of GitHub's answer.
+// What the rules read of each pull request of a commit: its number, whether it was merged,
+// its merge commit, and the branch it targets. The workflow picks these out of GitHub's answer.
 const pullsSchema = z
   .array(
     z
       .object({
+        number: z.number().int().positive(),
         merged: z.boolean(),
         mergeCommit: textSchema.nullable(),
         base: textSchema,
@@ -381,16 +382,21 @@ export function parsePulls(text: string): Pulls {
   );
 }
 
+/** A pull request whose merge is released: its number and the branch it merged into. */
+export interface ReleaseMerge {
+  readonly pull: number;
+  readonly branch: string;
+}
+
 /**
- * The branch that the pull request whose merge commit is `sha` merged into: main, or the
- * line branch main_v<major> of the version. Only such a merge is released, so anything
- * else throws.
+ * The pull request whose merge commit is `sha`, merged into main or into the line branch
+ * main_v<major> of the version. Only such a merge is released, so anything else throws.
  */
-export function mergedBranch(
+export function releaseMerge(
   sha: string,
   version: string,
   pulls: Pulls,
-): string {
+): ReleaseMerge {
   const line = `main_v${String(parseVersion(version)[0])}`;
   const merge = pulls.find(
     pull =>
@@ -404,5 +410,5 @@ export function mergedBranch(
         'Only those merges are released.',
     );
   }
-  return merge.base;
+  return { pull: merge.number, branch: merge.base };
 }

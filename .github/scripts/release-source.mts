@@ -1,12 +1,14 @@
-// Prints the branch that the tagged commit was merged into, and fails unless the commit is
-// the merge commit of a pull request into main, or into main_v<major> of its version. Only
-// such a merge is released. VERSION is the version of the release, SHA the tagged commit,
+// Prints `pull=<number>` and `branch=<name>` of the pull request whose merge commit is the
+// tagged commit, one a line, as GitHub Actions reads step outputs. Fails unless that pull
+// request merged into main, or into main_v<major> of the version: only such a merge is
+// released. VERSION is the version of the release, SHA the tagged commit,
 // and PULLS the pull requests of that commit as GitHub lists them
-// (GET /repos/{owner}/{repo}/commits/{sha}/pulls), each as {merged, mergeCommit, base}.
+// (GET /repos/{owner}/{repo}/commits/{sha}/pulls), each as
+// {number, merged, mergeCommit, base}.
 
 import { z } from 'zod';
 import { parseWith } from './parse.mts';
-import { mergedBranch, parsePulls } from './release-rules.mts';
+import { parsePulls, releaseMerge } from './release-rules.mts';
 
 const MAX_VERSION_LENGTH = 100;
 const MAX_SHA_LENGTH = 64;
@@ -29,7 +31,8 @@ try {
     },
     'VERSION, SHA or PULLS is not valid',
   );
-  console.log(mergedBranch(input.SHA, input.VERSION, parsePulls(input.PULLS)));
+  const merge = releaseMerge(input.SHA, input.VERSION, parsePulls(input.PULLS));
+  console.log(`pull=${String(merge.pull)}\nbranch=${merge.branch}`);
 } catch (caught) {
   if (!(caught instanceof Error)) {
     throw caught;

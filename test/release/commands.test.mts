@@ -254,18 +254,22 @@ describe('a release script that reads no repository, run as a command', () => {
     });
   });
 
-  it('release-source prints the branch the tagged commit was merged into', () => {
+  it('release-source prints the pull request and branch the tagged commit merged', () => {
     const sha = 'a'.repeat(40);
     const ran = run('release-source.mts', [], {
       cwd: ANYWHERE,
       environment: {
         VERSION: '4.1.13',
         SHA: sha,
-        PULLS: `[{"merged":true,"mergeCommit":"${sha}","base":"main"}]`,
+        PULLS: `[{"number":9,"merged":true,"mergeCommit":"${sha}","base":"main"}]`,
       },
     });
 
-    assert.deepEqual(ran, { status: 0, stdout: 'main\n', stderr: '' });
+    assert.deepEqual(ran, {
+      status: 0,
+      stdout: 'pull=9\nbranch=main\n',
+      stderr: '',
+    });
   });
 
   it('release-source fails, and says why, for a commit that is not such a merge', () => {
