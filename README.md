@@ -184,6 +184,11 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - `test/update`: the update, with mocks for every source.
   - `test/lint`: the lint rules of our own.
   - `test/release`: the scripts of the release.
+  - `test/bin`: the scripts in `bin`.
+- `npm run metrics` runs the tests once and prints the test count, their run time, line and
+  branch coverage, and the size of the package, each next to the value in `metrics.json`. It
+  fails when coverage is lower. When a value changed, run `npm run metrics -- --update` and
+  commit `metrics.json`. The pull request runs it on Node.js 26.
   - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
     builds the package and checks them, once loaded with `require` and once with `import`.
   - `test/real`: the real runs. The pull request packs the package as it is published,
