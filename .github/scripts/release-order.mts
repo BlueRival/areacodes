@@ -1,18 +1,17 @@
-// Fails when the version just below this release has a tag but is not on npm yet, so that
-// releases are published in the order of their versions and npm's latest tag only moves up.
-// VERSION is the version of this release, TAGS the version tags of the repository, one per
-// line, and PUBLISHED the versions on npm, as `npm view <package> versions --json` prints them.
+// Fails when this release may not be published now: its version is on npm, a higher version
+// of its major line is, or it does not follow the highest version on npm below it. So
+// versions reach npm in order and none is skipped. VERSION is the version of this release,
+// and PUBLISHED the versions on npm, as `npm view <package> versions --json` prints them.
 
 import { z } from 'zod';
 import { parseWith } from './parse.mts';
-import { unpublishedPredecessor } from './release-rules.mts';
+import { releaseOrderError } from './release-rules.mts';
 
 const MAX_VERSION_LENGTH = 100;
 const MAX_LIST_LENGTH = 1_000_000;
 
 const environmentSchema = z.object({
   VERSION: z.string().max(MAX_VERSION_LENGTH),
-  TAGS: z.string().max(MAX_LIST_LENGTH),
   PUBLISHED: z.string().max(MAX_LIST_LENGTH),
 });
 
@@ -20,27 +19,17 @@ try {
   const input = parseWith(
     environmentSchema,
     // Only these variables, read by name: the rest of the environment may hold secrets.
-    {
-      VERSION: process.env['VERSION'],
-      TAGS: process.env['TAGS'],
-      PUBLISHED: process.env['PUBLISHED'],
-    },
-    'VERSION, TAGS or PUBLISHED is not valid',
+    { VERSION: process.env['VERSION'], PUBLISHED: process.env['PUBLISHED'] },
+    'VERSION or PUBLISHED is not valid',
   );
-  const tagged = input.TAGS.split('\n')
-    .filter(tag => tag.startsWith('v'))
-    .map(tag => tag.slice(1));
   const published = parseWith(
     z.array(z.string()),
     JSON.parse(input.PUBLISHED),
     'PUBLISHED is not a list of versions',
   );
-  const first = unpublishedPredecessor(input.VERSION, tagged, published);
-  if (first !== undefined) {
-    throw new Error(
-      `${first} is not on npm yet. Releases are published in order: run the release of ` +
-        `v${first} first, then run this one again.`,
-    );
+  const error = releaseOrderError(input.VERSION, published);
+  if (error !== undefined) {
+    throw new Error(error);
   }
 } catch (caught) {
   if (!(caught instanceof Error)) {

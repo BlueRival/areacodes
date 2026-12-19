@@ -3,8 +3,11 @@ name: Release
 # A version tag publishes that version to npm and creates the GitHub release. npm trusts
 # this workflow file by name (trusted publishing), so no npm token is stored anywhere.
 #
+# Only the merge commit of a pull request into main (or main_v<major>) is released, and only
+# the version that follows the highest one on npm below it.
+#
 # It can also be started by hand for a version tag that has no release yet, for example one
-# whose run failed while a higher version was published:
+# whose run failed:
 #   gh workflow run release.yml -f tag=v4.1.12
 on:
   push:
@@ -99,36 +102,55 @@ jobs:
     with:
       ref: ${{ inputs.tag }}
 
-  # npm refuses to publish a version below its latest tag without another tag. Such a
-  # version, released after a higher one, gets the tag previous, and latest stays. This runs
-  # on the commit of the workflow, so a tag made before the rule existed is decided by it too.
+  # Where the tagged commit came from, whether its version is the next one, and the npm tag:
+  # latest, or latest-<major> for an older major line, so latest stays on the newest. This
+  # runs on the commit of the workflow, so a tag made before a rule existed is held to it too.
   npm-tag:
-    name: Release order and npm tag
+    name: Release source, order and npm tag
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # the pull request that made the tagged commit
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0 # every branch and tag, to check where the tagged commit is
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      # GitHub does not guarantee the order of the line, so this checks it: the version below
-      # this one must be on npm already. It runs on the commit of the workflow, so the check
-      # also holds for a tag made before it existed.
-      - name: The version below is published
+      # Only a merge of the release queue is released: the tagged commit must be the merge
+      # commit of a pull request into main, or into main_v<major> of its version, and be in
+      # the history of that branch. A tag pushed on any other commit stops here.
+      - name: The tag is a merge into main
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # One command a line, so that a failing one fails the step.
+        run: |
+          sha="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          pulls="$(gh api "repos/$REPO/commits/$sha/pulls" --jq '[.[] | {merged: (.merged_at != null), mergeCommit: .merge_commit_sha, base: .base.ref}]')"
+          branch="$(VERSION="${TAG#v}" SHA="$sha" PULLS="$pulls" node .github/scripts/release-source.mts)"
+          if ! git merge-base --is-ancestor "$sha" "origin/$branch"; then
+            echo "$sha is not in the history of $branch. Only its merges are released." >&2
+            exit 1
+          fi
+      # GitHub does not guarantee the order of the line, so this checks it: the version must
+      # follow the highest one on npm below it, and nothing higher of its major line may be
+      # on npm. It runs on the commit of the workflow, so it also holds for an old tag.
+      - name: The version is the next one
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
         # One command a line, so that a failing one fails the step.
         run: |
-          TAGS="$(git ls-remote --tags --refs origin 'v*')"
           PUBLISHED="$(npm view areacodes versions --json --prefer-online)"
-          export PUBLISHED
-          VERSION="${TAG#v}" TAGS="$(printf '%s\n' "$TAGS" | sed 's|.*refs/tags/||')" \
-            node .github/scripts/release-order.mts
+          VERSION="${TAG#v}" PUBLISHED="$PUBLISHED" node .github/scripts/release-order.mts
+      # latest for the newest major line, latest-<major> for an older one.
       - name: Decide the tag
         id: tag
         env:

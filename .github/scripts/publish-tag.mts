@@ -1,5 +1,5 @@
-// Prints the npm tag to publish a release under: latest, or previous when npm's latest already
-// points at a higher version. VERSION is the version of the release, LATEST the version
+// Prints the npm tag to publish a release under: latest, or latest-<major> for a version of
+// an older major line than the one npm's latest points at. VERSION is the version of the release, LATEST the version
 // npm's latest tag points at now.
 
 import { z } from 'zod';
