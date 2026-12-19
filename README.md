@@ -185,6 +185,12 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - `test/lint`: the lint rules of our own.
   - `test/release`: the scripts of the release.
   - `test/bin`: the scripts in `bin`.
+  - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
+    builds the package and checks them, once loaded with `require` and once with `import`.
+  - `test/real`: the real runs. The pull request packs the package as it is published,
+    checks that it holds exactly the files `files` in `package.json` allows and every file
+    `package.json` names, installs it as a user gets it, and loads it with `require` and
+    with `import` on each supported version of Node.js.
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
@@ -200,12 +206,6 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   and the release time are reported only. When a value changed, run
   `npm run metrics -- --update` and commit `metrics.json`; a pull request that records a
   worse value says why. The pull request runs it on Node.js 26.
-  - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
-    builds the package and checks them, once loaded with `require` and once with `import`.
-  - `test/real`: the real runs. The pull request packs the package as it is published,
-    checks that it holds exactly the files `files` in `package.json` allows and every file
-    `package.json` names, installs it as a user gets it, and loads it with `require` and with `import` on each
-    supported version of Node.js.
 
 - A change that adds or changes a promise of this README adds or changes its line in
   `test/FEATURES.md`, with the test that checks it.
