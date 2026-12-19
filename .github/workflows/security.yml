@@ -1,3 +1,8 @@
+# The security checks: known vulnerabilities in the dependencies (npm audit), static analysis
+# of the code and of the workflows (CodeQL), and a review of the dependencies a pull request
+# changes. They run on every pull request, on each merge into main, and weekly, so a
+# vulnerability published after a merge is found without a change to the code.
+
 name: Security
 
 on:
@@ -44,6 +49,28 @@ jobs:
       - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
         with:
           category: /language:javascript-typescript
+
+  # The workflows are code too: CodeQL finds unsafe use of untrusted input, too broad
+  # permissions and other faults in them. A job of its own, so the name of the job above,
+  # which the rule set of the main branch requires, stays as it is.
+  codeql-actions:
+    name: Static analysis of the workflows (CodeQL)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          languages: actions
+          build-mode: none
+          queries: security-and-quality
+      - uses: github/codeql-action/analyze@33d7b85da1a04171e211befe2c739303b9a4c066 # v4.39.3
+        with:
+          category: /language:actions
 
   dependency-review:
     name: Dependency review
