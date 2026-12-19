@@ -1,0 +1,13 @@
+schema: 2
+name: areacodes
+type: npm-package
+released: true
+categories: [data, location]
+mascot: bison
+tag_line: areacodes tells you the city, state or province, and location of a North American phone number, and finds the area codes near a place.
+summary: areacodes tells you the city, state or province, and location of a North American phone number, and finds the area codes near a place. We wrote it for apps that need a rough idea of where a number is from, without sending the number anywhere.
+repository: https://github.com/BlueRival/areacodes
+first_released: 2014
+requirements:
+  Node.js: 22.18 or newer
+license: MIT
