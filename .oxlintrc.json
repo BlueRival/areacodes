@@ -108,14 +108,20 @@
         "typescript/prefer-readonly": "error",
         // A parameter type that this code writes out lets nothing of the value be changed.
         // A method counts as fixed. The Error of the language, its byte arrays and views, which
-        // have no readonly form, and the syntax node of the linter are types of others, and not
-        // ours to change.
+        // have no readonly form, the syntax node of the linter, and the tokens and schemas the
+        // site check reads with marked and zod are types of others, and not ours to change.
         "typescript/prefer-readonly-parameter-types": [
           "error",
           {
             "allow": [
               { "from": "lib", "name": ["Error", "Uint8Array", "DataView"] },
-              { "from": "package", "name": ["Ranged"], "package": "oxlint" }
+              { "from": "package", "name": ["Ranged"], "package": "oxlint" },
+              {
+                "from": "package",
+                "name": ["Token", "Image", "Link", "Code", "Heading"],
+                "package": "marked"
+              },
+              { "from": "package", "name": ["ZodType"], "package": "zod" }
             ],
             "ignoreInferredTypes": true,
             "treatMethodsAsReadonly": true
@@ -238,6 +244,12 @@
           }
         ]
       }
+    },
+    {
+      // The field names of project.yaml and page.yaml, such as tag_line, are set by the
+      // website's specification of a project's folder.
+      "files": ["lint/site-schema.mts"],
+      "rules": { "areacodes/camelcase": "off" }
     },
     {
       // The dataset is one record per area code, written by the update tool. Its length is

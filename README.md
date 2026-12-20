@@ -184,7 +184,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   mock. Where the tests are:
   - `test/unit`: the library.
   - `test/update`: the update, with mocks for every source.
-  - `test/lint`: the lint rules of our own.
+  - `test/lint`: the lint rules of our own, and the check of the folder `site`.
   - `test/release`: the scripts of the release.
   - `test/bin`: the scripts in `bin`.
   - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
@@ -199,9 +199,11 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
     home page with that package: `test/real/examples.mts`.
 - The home page at https://bluerival.com/oss/areacodes is made from the folder `site`. The
   website reads it from `main` every day. Its format is described in `docs/oss-project-page.md`
-  of the repository BlueRival/website. Each `javascript` code block in
-  `site/pages/overview/examples` is a program, and its lines that start with `// ` are what it
-  prints. A pull request fails when a program prints anything else.
+  of the repository BlueRival/website. `lint/site.mts` checks the folder against each rule of
+  that format that the folder alone can break, so `npm test` fails on a folder the website
+  would refuse. Each `javascript` code block in `site/pages/overview/examples` is a program,
+  and its lines that start with `// ` are what it prints. A pull request fails when a program
+  prints anything else.
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
