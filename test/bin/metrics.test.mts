@@ -148,13 +148,15 @@ describe('the readers of each source', () => {
     expect(bestPracticesPercent('[]')).toBe(0);
   });
 
-  it('reads the size of the package, and of the package without the data', () => {
+  it('reads the size of the package, and of the compiled code without the data', () => {
     const output = JSON.stringify([
       {
         unpackedSize: 1000,
         files: [
-          { path: 'dist/data.js', size: 700 },
+          { path: 'dist/data.js', size: 600 },
           { path: 'dist/index.js', size: 250 },
+          { path: 'dist/index.d.ts', size: 50 },
+          { path: 'README.md', size: 50 },
           { path: 'package.json', size: 50 },
         ],
       },

@@ -205,7 +205,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
-  - the size of the package, and its size without the data (`dist/data.js`);
+  - the size of the package, and of its compiled code without the data (`dist/data.js`);
   - the time of each hot path, from `npm run bench`: `lookup` of a phone number, `find`
     with a query, and `nearest` to a point;
   - lint diagnostics and open vulnerabilities (`npm audit`);
@@ -215,7 +215,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
     npm.
 
   It fails when coverage, the Scorecard score or the Best Practices percentage is lower,
-  when the package without the data is larger, when there are more lint diagnostics or
+  when the compiled code without the data is larger, when there are more lint diagnostics or
   vulnerabilities, or when a hot path takes more than twice its recorded time. The margin
   covers the difference between machines; the recorded times are those of the pull
   request's run. The whole package grows with the data, which the weekly update changes, so

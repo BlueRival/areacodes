@@ -4,7 +4,7 @@
 // vulnerabilities higher; or a hot path more than twice as slow.
 // The test count is recorded with the coverage, so a change in either shows in the same
 // diff. The size of the whole package depends on the data, which the weekly update changes,
-// so only the package without the data is held. The time of a hot path depends on the
+// so only the compiled code without the data is held. The time of a hot path depends on the
 // machine, so it fails only beyond twice the recorded time, and a change of it alone is not
 // worth recording. The run time of the tests and the release time are reported and fail
 // nothing. With --update the measured values are written to the file.
@@ -104,7 +104,8 @@ const Packed = z.tuple([
     files: z.array(z.object({ path: z.string(), size: z.number() })),
   }),
 ]);
-// The data of the package, which the weekly update writes.
+// The compiled code of the package, and its data, which the weekly update writes.
+const CODE_FOLDER = 'dist/';
 const DATA_FILE = 'dist/data.js';
 const Bench = z.strictObject({
   lookup: z.number(),
@@ -125,11 +126,16 @@ const Pulls = z.array(
 
 type Sizes = Pick<Metrics, 'packageBytes' | 'codeBytes'>;
 
-/** The size of the files in the package, and of those without the data, from npm pack --json. */
+/** The size of the files in the package, and of its compiled code without the data, from npm pack --json. */
 export function packageSizes(output: string): Sizes {
   const [{ unpackedSize, files }] = Packed.parse(JSON.parse(output));
-  const data = files.find(file => file.path === DATA_FILE)?.size ?? 0;
-  return { packageBytes: unpackedSize, codeBytes: unpackedSize - data };
+  const code = files.filter(
+    file => file.path.startsWith(CODE_FOLDER) && file.path !== DATA_FILE,
+  );
+  return {
+    packageBytes: unpackedSize,
+    codeBytes: code.reduce((sum, file) => sum + file.size, 0),
+  };
 }
 
 type Speed = Pick<
