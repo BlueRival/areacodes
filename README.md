@@ -189,6 +189,9 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - `test/bin`: the scripts in `bin`.
   - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
     builds the package and checks them, once loaded with `require` and once with `import`.
+    `test/consumer/misuse` holds wrong uses of the package, each line marked
+    `// does not compile:` and why. `lint/must-not-compile.mts` fails unless the compiler
+    refuses each marked line and no other.
   - `test/real`: the real runs. The pull request packs the package as it is published,
     checks that it holds exactly the files `files` in `package.json` allows and every file
     `package.json` names, installs it as a user gets it, and loads it with `require` and

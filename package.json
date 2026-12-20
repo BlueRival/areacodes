@@ -67,7 +67,7 @@
     "format": "prettier --write .",
     "lint": "npm run build && oxlint && node lint/suppressions.mts",
     "typecheck": "tsc -p tsconfig.json",
-    "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json",
+    "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json && node lint/must-not-compile.mts",
     "test-watch": "vitest",
     "test": "vitest run --coverage",
     "prepack": "npm run build",
