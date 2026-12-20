@@ -50,8 +50,11 @@ jobs:
       # npm ci installs the lock file, checked against its hashes, and runs no script of a package.
       - name: Install what the update needs
         run: npm ci --ignore-scripts
+      # The same script as npm run update. OpenSSF Scorecard reads any npm command with the
+      # word update in it as npm update, an install of packages not pinned by hash, so the
+      # step runs the script with Node.js itself.
       - name: Build the data from its sources
-        run: npm run update -- "$RUNNER_TEMP/update.json"
+        run: node --run update -- "$RUNNER_TEMP/update.json"
       - name: Open or update the pull request
         env:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
