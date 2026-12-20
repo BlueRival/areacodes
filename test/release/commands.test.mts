@@ -277,6 +277,53 @@ describe('a release script that reads no repository, run as a command', () => {
         'rebuild-open-pull-requests.mts <owner/repo> <target branch>\n',
     });
   });
+
+  it('pack-files passes when the package holds what package.json allows and names', () => {
+    const ran = run('pack-files.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        MANIFEST: '{"name":"x","files":["dist"],"main":"dist/index.js"}',
+        PACKED: 'package/package.json\npackage/dist/index.js\n',
+      },
+    });
+
+    assert.deepEqual(ran, { status: 0, stdout: '', stderr: '' });
+  });
+
+  it('pack-files fails, and names each problem, when it does not', () => {
+    const ran = run('pack-files.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        MANIFEST: '{"files":["dist"],"main":"dist/index.js"}',
+        PACKED: 'package/package.json\npackage/notes.txt\n',
+      },
+    });
+
+    assert.deepEqual(ran, {
+      status: 1,
+      stdout: '',
+      stderr:
+        'notes.txt is in the package, but "files" in package.json does not allow it.\n' +
+        'dist is in "files" in package.json, but nothing in the package matches it.\n' +
+        'dist/index.js is named in package.json, but it is not in the package.\n',
+    });
+  });
+
+  it('pack-files fails, and says why, when MANIFEST has no files', () => {
+    const ran = run('pack-files.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        MANIFEST: '{"main":"index.js"}',
+        PACKED: 'package/index.js',
+      },
+    });
+
+    assert.equal(ran.status, 1);
+    assert.match(
+      ran.stderr,
+      /^MANIFEST is not a package.json with "files":\n /u,
+    );
+  });
 });
 
 describe('a release script that reads a repository, run as a command', () => {
