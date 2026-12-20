@@ -108,7 +108,12 @@ jobs:
         run: npm run lint
       - if: matrix.latest_lts
         run: npm run typecheck
-      - run: npm test
+      - if: ${{ !matrix.latest_lts }}
+        run: npm test
+      # Runs the tests once, with coverage, and prints the test count, their run time,
+      # coverage and the size of the package next to the values in metrics.json.
+      - if: matrix.latest_lts
+        run: npm run metrics
       # Builds the package, then checks its types as a user of the package sees them.
       - if: matrix.latest_lts
         run: npm run typecheck:package

@@ -11,7 +11,7 @@ export default defineConfig({
     testTimeout: 60_000,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'lcov'],
+      reporter: ['text', 'lcov', 'json-summary'],
       include: ['src/**', 'update/**'],
       // Every line and branch of the library and of the dataset updater is run by a test.
       // Keep it so.
