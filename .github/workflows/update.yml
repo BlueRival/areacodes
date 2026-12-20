@@ -1,13 +1,13 @@
 name: Update
 
 # Once a week the area code data is built again from its sources (npm run update). When it
-# changed, the release bot opens a pull request with the summary of the change and
-# change_scope: revision, so merging it releases a new revision. See "Data" in README.md.
+# changed, the release bot opens a pull request with the summary of the change, its change
+# log entry and change_scope: revision. Like every pull request, it merges, and releases a
+# new revision, only once an admin approves it (release-queue.yml). See "Data" in README.md.
 #
 # An update that removes no area code and changes at most the share of records that
-# update/config.json allows merges by itself, like any other pull request of the bot. Any
-# other update opens as a draft: Rules does not merge a draft, so it waits until a person has
-# looked at it and marked it ready. It can also be started by hand: Actions, Update, Run
+# update/config.json allows opens ready for that approval. Any other update opens as a
+# draft, to be looked at closely first. It can also be started by hand: Actions, Update, Run
 # workflow, or
 #   gh workflow run update.yml
 on:
@@ -74,18 +74,20 @@ jobs:
             echo
             echo "Built by npm run update from the sources that update/config.json names."
             echo
+            echo "## Change log"
+            echo
+            echo "- The area code data is updated from its sources."
+            echo
             echo "change_scope: revision"
           } > "$BODY"
           pr="$(gh pr list --repo "$REPO" --head "$BRANCH" --state open \
-            --json number,isDraft,autoMergeRequest \
-            --jq '.[0] // empty | "\(.number) \(.isDraft) \(.autoMergeRequest != null)"')"
-          open="" draft=false auto=false
-          [ -z "$pr" ] || read -r open draft auto <<< "$pr"
-          # An open pull request that this update does not let merge by itself is stopped
-          # before the push, so the push cannot be merged by an auto-merge set earlier.
-          if [ -n "$open" ] && [ "$safe" != true ]; then
-            [ "$auto" != true ] || gh pr merge "$open" --repo "$REPO" --disable-auto
-            [ "$draft" = true ] || gh pr ready "$open" --repo "$REPO" --undo
+            --json number,isDraft --jq '.[0] // empty | "\(.number) \(.isDraft)"')"
+          open="" draft=false
+          [ -z "$pr" ] || read -r open draft <<< "$pr"
+          # The push below needs a new approval in any case. An update that is not safe also
+          # turns an open pull request back into a draft.
+          if [ -n "$open" ] && [ "$safe" != true ] && [ "$draft" != true ]; then
+            gh pr ready "$open" --repo "$REPO" --undo
           fi
           bot_id="$(gh api "/users/$BOT_NAME" --jq .id)"
           git config user.name "$BOT_NAME"

@@ -1,5 +1,5 @@
-// The configuration of the update: where each source is, and the share of changed records an
-// update may merge with no person reviewing it.
+// The configuration of the update: where each source is, and the share of changed records a
+// safe update may change: a safe update opens ready for review, any other as a draft.
 
 import { z } from 'zod';
 
@@ -15,7 +15,7 @@ const CONFIG = z.object({
   exchangeAreas: ARCHIVE,
   /** The GeoNames places: a zip archive and the dump file in it. */
   places: ARCHIVE,
-  /** The share of changed records, 0 to 1, that may merge with no person reviewing it. */
+  /** The share of changed records, 0 to 1, that a safe update may change. */
   maxChangedShare: z.number().min(0).max(1),
 });
 

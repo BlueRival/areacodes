@@ -43,7 +43,7 @@ describe('compareAreaCodes', () => {
     });
   });
 
-  it('calls an update safe to merge when it removes nothing and changes at most the share', () => {
+  it('calls an update safe when it removes nothing and changes at most the share', () => {
     const changeOne = [record('301', 'Boulder'), ...BEFORE.slice(1)];
     const changeTwo = [
       record('301', 'Boulder'),
@@ -57,17 +57,17 @@ describe('compareAreaCodes', () => {
     );
   });
 
-  it('writes a summary that says why an update waits for a person', () => {
+  it('writes a summary that says why an update opens as a draft', () => {
     const after = [...BEFORE.slice(2, 9), record('310', 'Boulder')];
     const { summary } = compareAreaCodes(BEFORE, after, 0);
     expect(summary).toContain('Removed (2): 301, 302');
     expect(summary).toContain('Changed (1): 310');
     expect(summary).toContain(
-      'This update waits for a person: it removes area codes, and it changes 10% of the records, over the 0% that merges by itself.',
+      'This update opens as a draft, to be checked closely: it removes area codes, and it changes 10% of the records, over the 0% a safe update may change.',
     );
   });
 
-  it('writes a summary of an update that merges by itself, with the codes that have no location', () => {
+  it('writes a summary of a safe update, with the codes that have no location', () => {
     const { location: _, ...nowhere } = record('311');
     const { summary } = compareAreaCodes(BEFORE, [...BEFORE, nowhere], 0.1);
     expect(summary).toBe(
@@ -77,7 +77,7 @@ describe('compareAreaCodes', () => {
         'Changed (0): none',
         'Geographic codes with no location (1): 311',
         '',
-        'This update merges by itself: it removes no area code and changes 0% of the records.',
+        'This update is safe: it removes no area code and changes 0% of the records. It waits for an admin to approve it.',
       ].join('\n'),
     );
   });

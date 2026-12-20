@@ -1,0 +1,9 @@
+# Change log
+
+## 1.0.0 - 2026-12-17
+
+- Rewritten in TypeScript as an index held in memory, with no dependencies. Every function returns a promise.
+- Look up the area code of a phone number, find area codes by state, province, city or type, sort them by distance
+  from a point, or take the whole dataset.
+- The data covers the whole North American Numbering Plan, built from public sources.
+- Needs Node.js 22.18 or later.
