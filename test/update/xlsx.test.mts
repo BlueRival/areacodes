@@ -139,8 +139,8 @@ describe('sheetRows, for any input', () => {
     ).toThrow('XLSX: &#x110000; is not a character');
   });
 
-  it('reads back any rows written as inline text or as shared strings', () => {
-    fc.assert(
+  it('reads back any rows written as inline text or as shared strings', async () => {
+    await fc.assert(
       fc.property(
         fc.array(
           fc.array(fc.string({ unit: 'grapheme' }), {
@@ -159,8 +159,8 @@ describe('sheetRows, for any input', () => {
     );
   });
 
-  it('reads any worksheet, or fails with its own error', () => {
-    fc.assert(
+  it('reads any worksheet, or fails with its own error', async () => {
+    await fc.assert(
       fc.property(
         sheetLike,
         fc.array(fc.string(), { maxLength: 3 }),

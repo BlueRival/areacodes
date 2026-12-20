@@ -97,8 +97,8 @@ describe('readZipEntry', () => {
 });
 
 describe('readZipEntry, for any input', () => {
-  it('reads back every file of any archive', () => {
-    fc.assert(
+  it('reads back every file of any archive', async () => {
+    await fc.assert(
       fc.property(
         fc.uniqueArray(
           fc.tuple(
@@ -117,8 +117,8 @@ describe('readZipEntry, for any input', () => {
     );
   });
 
-  it('reads an archive with any bytes changed, or fails with its own error', () => {
-    fc.assert(
+  it('reads an archive with any bytes changed, or fails with its own error', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.tuple(fc.nat(ZIP.length - 1), fc.nat(255)), {
           minLength: 1,
@@ -138,8 +138,8 @@ describe('readZipEntry, for any input', () => {
     );
   });
 
-  it('reads any bytes, or fails with its own error', () => {
-    fc.assert(
+  it('reads any bytes, or fails with its own error', async () => {
+    await fc.assert(
       fc.property(fc.uint8Array({ maxLength: 200 }), bytes => {
         failsOnlyWith(() => {
           readZipEntry(bytes, 'stored.txt');
