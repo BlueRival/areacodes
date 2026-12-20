@@ -1,9 +1,9 @@
 {
   "lineCoverage": 100,
   "branchCoverage": 100,
-  "testCount": 351,
-  "testSeconds": 3.2,
-  "packageBytes": 172658,
+  "testCount": 402,
+  "testSeconds": 3.4,
+  "packageBytes": 172900,
   "codeBytes": 14813,
   "lookupMicroseconds": 0.39,
   "findMicroseconds": 5.87,
