@@ -3,11 +3,13 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  benchMicroseconds,
   bestPracticesPercent,
   compare,
   lintDiagnostics,
   type Metrics,
   minutesBetween,
+  packageSizes,
   scorecardScore,
   vulnerabilities,
 } from '../../bin/metrics.mts';
@@ -18,6 +20,10 @@ const RECORDED: Metrics = {
   testCount: 50,
   testSeconds: 2,
   packageBytes: 10_000,
+  codeBytes: 3000,
+  lookupMicroseconds: 1,
+  findMicroseconds: 2,
+  nearestMicroseconds: 20,
   lintDiagnostics: 0,
   vulnerabilities: 0,
   scorecardScore: 7.8,
@@ -43,6 +49,7 @@ describe('compare', () => {
   });
 
   it.each([
+    ['codeBytes', 3001],
     ['lintDiagnostics', 1],
     ['vulnerabilities', 2],
   ] as const)('fails when %s is higher, at %d', (name, value) => {
@@ -68,6 +75,36 @@ describe('compare', () => {
 
   it('never fails on the run time, nor asks to record it', () => {
     expect(compare(RECORDED, { ...RECORDED, testSeconds: 3 })).toEqual({
+      worse: [],
+      changed: [],
+    });
+  });
+
+  it.each([
+    ['lookupMicroseconds', 2.1],
+    ['findMicroseconds', 4.1],
+    ['nearestMicroseconds', 41],
+  ] as const)(
+    'fails when %s is more than twice as slow, at %d',
+    (name, value) => {
+      expect(compare(RECORDED, { ...RECORDED, [name]: value })).toEqual({
+        worse: [name],
+        changed: [],
+      });
+    },
+  );
+
+  it('allows a hot path up to twice as slow, for the difference between machines', () => {
+    const measured = {
+      ...RECORDED,
+      lookupMicroseconds: 2,
+      nearestMicroseconds: 39,
+    };
+    expect(compare(RECORDED, measured)).toEqual({ worse: [], changed: [] });
+  });
+
+  it('never asks to record a faster hot path, which differs on every run', () => {
+    expect(compare(RECORDED, { ...RECORDED, findMicroseconds: 0.5 })).toEqual({
       worse: [],
       changed: [],
     });
@@ -109,6 +146,34 @@ describe('the readers of each source', () => {
 
   it('gives 0 when the project is not registered with Best Practices', () => {
     expect(bestPracticesPercent('[]')).toBe(0);
+  });
+
+  it('reads the size of the package, and of the compiled code without the data', () => {
+    const output = JSON.stringify([
+      {
+        unpackedSize: 1000,
+        files: [
+          { path: 'dist/data.js', size: 600 },
+          { path: 'dist/index.js', size: 250 },
+          { path: 'dist/index.d.ts', size: 50 },
+          { path: 'README.md', size: 50 },
+          { path: 'package.json', size: 50 },
+        ],
+      },
+    ]);
+    expect(packageSizes(output)).toEqual({
+      packageBytes: 1000,
+      codeBytes: 300,
+    });
+  });
+
+  it('reads the microseconds of each hot path from npm run bench -- --json', () => {
+    const output = '{"lookup":0.42,"find":1.5,"nearest":12.25}';
+    expect(benchMicroseconds(output)).toEqual({
+      lookupMicroseconds: 0.42,
+      findMicroseconds: 1.5,
+      nearestMicroseconds: 12.25,
+    });
   });
 
   it('refuses output in another shape', () => {

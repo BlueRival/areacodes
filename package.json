@@ -1,6 +1,6 @@
 {
   "name": "areacodes",
-  "version": "1.0.17",
+  "version": "1.0.18",
   "description": "The area codes of the North American Numbering Plan, in memory: look up a phone number, find codes by place, sort them by distance from a point, or take the whole dataset. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [
@@ -67,7 +67,7 @@
     "format": "prettier --write .",
     "lint": "npm run build && oxlint && node lint/suppressions.mts",
     "typecheck": "tsc -p tsconfig.json",
-    "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json",
+    "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json && node lint/must-not-compile.mts",
     "test-watch": "vitest",
     "test": "vitest run --coverage",
     "prepack": "npm run build",
