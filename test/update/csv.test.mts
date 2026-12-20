@@ -64,8 +64,8 @@ function writeCsv(
 const csvLike = fc.string({ unit: fc.constantFrom('a', ',', '"', '\r', '\n') });
 
 describe('parseCsv, for any input', () => {
-  it('reads back any rows written as CSV', () => {
-    fc.assert(
+  it('reads back any rows written as CSV', async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.array(fc.string({ unit: 'grapheme' }), { minLength: 1 })),
         fc.constantFrom('\r\n', '\n'),
@@ -79,8 +79,8 @@ describe('parseCsv, for any input', () => {
     );
   });
 
-  it('reads any text, or fails with its own error', () => {
-    fc.assert(
+  it('reads any text, or fails with its own error', async () => {
+    await fc.assert(
       fc.property(csvLike, text => {
         failsOnlyWith(() => {
           parseCsv(text);

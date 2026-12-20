@@ -49,7 +49,7 @@ describe('areaCodeOf', () => {
     );
   });
 
-  it('reads the area code of every valid number, however it is written', () => {
+  it('reads the area code of every valid number, however it is written', async () => {
     const number = fc.tuple(
       fc.tuple(digit(2), digit(0), digit(0)).map(parts => parts.join('')),
       fc.tuple(digit(2), digit(0), digit(0)).map(parts => parts.join('')),
@@ -59,7 +59,7 @@ describe('areaCodeOf', () => {
     );
     const prefix = fc.constantFrom('', '1', '1 ', '+1', '+1 ', '1-');
     const separator = fc.constantFrom('', ' ', '-', '.');
-    fc.assert(
+    await fc.assert(
       fc.property(
         number,
         prefix,
