@@ -88,3 +88,6 @@ jobs:
           cp test/real/use.cjs test/real/use.mjs .real/
           node .real/use.cjs
           node .real/use.mjs
+      # The page on bluerival.com shows only code that runs and prints what it says.
+      - name: Run the examples of the website
+        run: node test/real/examples.mts .real/node_modules/areacodes

@@ -192,7 +192,13 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - `test/real`: the real runs. The pull request packs the package as it is published,
     checks that it holds exactly the files `files` in `package.json` allows and every file
     `package.json` names, installs it as a user gets it, and loads it with `require` and
-    with `import` on each supported version of Node.js.
+    with `import` on each supported version of Node.js. It also runs each example of the
+    home page with that package: `test/real/examples.mts`.
+- The home page at https://bluerival.com/oss/areacodes is made from the folder `site`. The
+  website reads it from `main` every day. Its format is described in `docs/oss-project-page.md`
+  of the repository BlueRival/website. Each `javascript` code block in
+  `site/pages/overview/examples` is a program, and its lines that start with `// ` are what it
+  prints. A pull request fails when a program prints anything else.
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
@@ -258,7 +264,8 @@ by the release workflow of this repository:
    attempts of the run in all. A release that fails for any other reason is run again by hand:
    Actions, Release, Run workflow, or `gh workflow run release.yml -f tag=v<version>`. If a
    higher version reached npm in the meantime, the release is published under the npm tag
-   `previous`, and `latest` stays on the higher version.
+   `previous`, and `latest` stays on the higher version. Once the package is on npm, the
+   release asks bluerival.com to deploy, so the home page shows the new version within minutes.
 6. Every other open pull request is rebuilt on the new `main` and gets its next version.
 
 A pull request from Dependabot needs no scope line. It counts as a revision, and it is merged
