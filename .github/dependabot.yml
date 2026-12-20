@@ -1,6 +1,7 @@
 # Dependabot opens a pull request each week for every package and every GitHub Action that has a
 # new version. Each one counts as a revision and is merged and released by itself once every
-# check passes (README.md, "Releases").
+# check passes (README.md, "Releases"). The CodeQL actions are one group: CodeQL fails when
+# init and analyze are on different versions, so they are bumped in one pull request.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -12,3 +13,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      codeql:
+        patterns:
+          - github/codeql-action*
