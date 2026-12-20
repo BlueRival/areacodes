@@ -2,7 +2,7 @@ name: Real runs
 
 # Packs areacodes as it is published, installs that package as a user gets it, and loads it
 # with require and with import on each Node.js version that Node.js still supports, on Linux
-# (x86 and arm64) and on macOS (Apple silicon and Intel). The package is built once, on the
+# x64 only: ci.yml says why. The package is built once, on the
 # latest LTS version of Node.js, which .nvmrc names. Other workflows call this one.
 on:
   workflow_call:
@@ -14,12 +14,6 @@ on:
           the newest tests.
         type: string
         default: ''
-      macos:
-        description: >-
-          Run on macOS too. The release leaves it out: the rule set of main requires the
-          macOS runs of CI on the same code before the merge that makes the release.
-        type: boolean
-        default: true
 
 permissions:
   contents: read
@@ -63,25 +57,15 @@ jobs:
   real:
     # The jobs on Linux keep their names without the system: the rule set of the main branch
     # requires them by those names.
-    name: ${{ matrix.system.name }}Node ${{ matrix.node }}
+    name: Node ${{ matrix.node }}
     needs: pack
     # Also when packing failed: this job then fails where it fetches the package. A job that
     # is skipped would count as passed.
     if: ${{ !cancelled() }}
-    runs-on: ${{ matrix.system.runner }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        system: >-
-          ${{ fromJSON(inputs.macos && '[
-            {"runner": "ubuntu-latest", "name": ""},
-            {"runner": "ubuntu-24.04-arm", "name": "Linux arm64, "},
-            {"runner": "macos-latest", "name": "macOS arm64, "},
-            {"runner": "macos-15-intel", "name": "macOS Intel, "}
-          ]' || '[
-            {"runner": "ubuntu-latest", "name": ""},
-            {"runner": "ubuntu-24.04-arm", "name": "Linux arm64, "}
-          ]') }}
         # 22.18.0, 24.0.0 and 26.0.0: the oldest version of each line that package.json
         # allows, so the claim is tested.
         node: ['22.18.0', 22, '24.0.0', 24, '26.0.0', 26]

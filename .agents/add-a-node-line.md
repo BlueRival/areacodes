@@ -6,8 +6,7 @@ areacodes supports every Node.js line that the Node.js project still maintains
 When a new LTS line is released, the real runs of every pull request fail until areacodes moves
 to it. Open a GitHub issue and a branch named `<issue>-<short name>`, then follow the steps in
 the comment at the top of `.github/workflows/ci.yml`. Add the line to the `node` lists of
-`ci.yml` and `real.yml`, and add every new check to the required checks of the `main` rule set,
-the macOS ones too.
+`ci.yml` and `real.yml`, and add every new check to the required checks of the `main` rule set.
 
 When a line reaches its end of life:
 
