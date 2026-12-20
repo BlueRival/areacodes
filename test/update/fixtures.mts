@@ -53,3 +53,22 @@ export function storedZip(
   end.writeUInt32LE(offset, 16);
   return Buffer.concat([...locals, directory, end]);
 }
+
+/**
+ * Runs `read` and passes when it returns, or when it throws a plain Error whose message
+ * holds `text`: the parser's own error, never a TypeError, a RangeError or another error
+ * that tells the reader nothing about the input.
+ */
+export function failsOnlyWith(read: () => void, text: string): void {
+  try {
+    read();
+  } catch (caught) {
+    if (
+      !(caught instanceof Error) ||
+      caught.constructor !== Error ||
+      !caught.message.includes(text)
+    ) {
+      throw caught;
+    }
+  }
+}

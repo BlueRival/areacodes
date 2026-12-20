@@ -1,6 +1,7 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { readZipEntry } from '../../update/zip.mts';
-import { LINES, ZIP } from './fixtures.mts';
+import { failsOnlyWith, LINES, storedZip, ZIP } from './fixtures.mts';
 
 const text = (bytes: Uint8Array): string => Buffer.from(bytes).toString('utf8');
 
@@ -63,6 +64,87 @@ describe('readZipEntry', () => {
     const broken = patched(0x04034b50, 0, 0);
     expect(() => readZipEntry(broken, 'stored.txt')).toThrow(
       'stored.txt in the zip archive does not start with a local file header',
+    );
+  });
+
+  it('refuses a central directory that starts past the end of the archive', () => {
+    const broken = patched(0x06054b50, 16, 0xffff);
+    expect(() => readZipEntry(broken, 'stored.txt')).toThrow(
+      'the zip archive ends inside the central directory entry at 65535',
+    );
+  });
+
+  it('refuses a local file header past the end of the archive', () => {
+    const broken = patched(0x02014b50, 42, 0xffff);
+    expect(() => readZipEntry(broken, 'stored.txt')).toThrow(
+      'the zip archive ends inside the local file header of stored.txt',
+    );
+  });
+
+  it('refuses a file whose data runs past the end of the archive', () => {
+    const broken = patched(0x02014b50, 20, 0xffff);
+    expect(() => readZipEntry(broken, 'stored.txt')).toThrow(
+      'the zip archive ends inside the data of stored.txt',
+    );
+  });
+
+  it('refuses deflated data that does not inflate', () => {
+    const broken = patched(0x02014b50, 10, 8);
+    expect(() => readZipEntry(broken, 'stored.txt')).toThrow(
+      'stored.txt in the zip archive is not deflated data that inflates',
+    );
+  });
+});
+
+describe('readZipEntry, for any input', () => {
+  it('reads back every file of any archive', () => {
+    fc.assert(
+      fc.property(
+        fc.uniqueArray(
+          fc.tuple(
+            fc.string({ unit: 'grapheme', minLength: 1, maxLength: 20 }),
+            fc.string({ unit: 'grapheme' }),
+          ),
+          { minLength: 1, maxLength: 5, selector: ([name]) => name },
+        ),
+        files => {
+          const archive = storedZip(Object.fromEntries(files));
+          for (const [name, content] of files) {
+            expect(text(readZipEntry(archive, name))).toBe(content);
+          }
+        },
+      ),
+    );
+  });
+
+  it('reads an archive with any bytes changed, or fails with its own error', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.tuple(fc.nat(ZIP.length - 1), fc.nat(255)), {
+          minLength: 1,
+          maxLength: 4,
+        }),
+        fc.constantFrom('stored.txt', 'deflated.txt'),
+        (changes, name) => {
+          const archive = Buffer.from(ZIP);
+          for (const [at, value] of changes) {
+            archive[at] = value;
+          }
+          failsOnlyWith(() => {
+            readZipEntry(archive, name);
+          }, 'zip archive');
+        },
+      ),
+    );
+  });
+
+  it('reads any bytes, or fails with its own error', () => {
+    fc.assert(
+      fc.property(fc.uint8Array({ maxLength: 200 }), bytes => {
+        failsOnlyWith(() => {
+          readZipEntry(bytes, 'stored.txt');
+        }, 'zip archive');
+      }),
     );
   });
 });

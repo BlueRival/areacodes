@@ -15,14 +15,23 @@ const ENTITIES: Readonly<Record<string, string>> = {
   apos: "'",
 };
 const LETTERS = 26;
+const HIGHEST_CODE_POINT = 0x10ffff;
+
+// The character with the code point, as a reference such as &#233; or &#xE9; gives it.
+function character(code: number, name: string): string {
+  if (code > HIGHEST_CODE_POINT) {
+    throw new Error(`XLSX: &${name}; is not a character`);
+  }
+  return String.fromCodePoint(code);
+}
 
 // The character that an entity such as amp, #233 or #xE9 stands for, or undefined.
 function entity(name: string): string | undefined {
   if (name.startsWith('#x')) {
-    return String.fromCodePoint(Number.parseInt(name.slice(2), 16));
+    return character(Number.parseInt(name.slice(2), 16), name);
   }
   if (name.startsWith('#')) {
-    return String.fromCodePoint(Number.parseInt(name.slice(1), 10));
+    return character(Number.parseInt(name.slice(1), 10), name);
   }
   return ENTITIES[name];
 }
@@ -71,7 +80,10 @@ function cellText(cell: Cell, shared: readonly string[]): string {
   if (cell.type !== 's') {
     return value;
   }
-  const string = shared[Number.parseInt(value, 10)];
+  // Only a whole number is an index: parseInt would read 1x as 1 and -0 as 0.
+  const string = /^\d+$/u.test(value)
+    ? shared[Number.parseInt(value, 10)]
+    : undefined;
   if (string === undefined) {
     throw new Error(
       `XLSX: cell ${cell.reference} points at shared string ${value}, and there are ${String(shared.length)}`,

@@ -1,5 +1,7 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { parseCsv } from '../../update/csv.mts';
+import { failsOnlyWith } from './fixtures.mts';
 
 describe('parseCsv', () => {
   it('reads rows that end with CRLF or LF', () => {
@@ -40,6 +42,50 @@ describe('parseCsv', () => {
   it('refuses text after a closing quote', () => {
     expect(() => parseCsv('"a"b,c\n')).toThrow(
       'CSV: character 3 follows a field, where a comma or a line end belongs',
+    );
+  });
+});
+
+// Writes rows the way RFC 4180 allows: every field in quotes, a quote in a field doubled.
+function writeCsv(
+  rows: readonly (readonly string[])[],
+  lineEnd: string,
+  endsWithLineEnd: boolean,
+): string {
+  const text = rows
+    .map(fields =>
+      fields.map(value => `"${value.replaceAll('"', '""')}"`).join(','),
+    )
+    .join(lineEnd);
+  return endsWithLineEnd && rows.length > 0 ? `${text}${lineEnd}` : text;
+}
+
+// Text made mostly of the characters CSV gives a meaning to.
+const csvLike = fc.string({ unit: fc.constantFrom('a', ',', '"', '\r', '\n') });
+
+describe('parseCsv, for any input', () => {
+  it('reads back any rows written as CSV', () => {
+    fc.assert(
+      fc.property(
+        fc.array(fc.array(fc.string({ unit: 'grapheme' }), { minLength: 1 })),
+        fc.constantFrom('\r\n', '\n'),
+        fc.boolean(),
+        (rows, lineEnd, endsWithLineEnd) => {
+          expect(parseCsv(writeCsv(rows, lineEnd, endsWithLineEnd))).toEqual(
+            rows,
+          );
+        },
+      ),
+    );
+  });
+
+  it('reads any text, or fails with its own error', () => {
+    fc.assert(
+      fc.property(csvLike, text => {
+        failsOnlyWith(() => {
+          parseCsv(text);
+        }, 'CSV: ');
+      }),
     );
   });
 });

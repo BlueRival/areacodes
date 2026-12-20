@@ -36,7 +36,17 @@ function findEnd(view: DataView): number {
   );
 }
 
+// Throws when the archive ends before `end`: an offset or a size in it points past its end.
+function within(view: DataView, end: number, what: string): void {
+  if (end > view.byteLength) {
+    throw new Error(`the zip archive ends inside ${what}`);
+  }
+}
+
 function readEntry(archive: Uint8Array, view: DataView, at: number): Entry {
+  const what = `the central directory entry at ${String(at)}`;
+  within(view, at + ENTRY_SIZE, what);
+  within(view, at + entrySize(view, at), what);
   if (view.getUint32(at, true) !== ENTRY_SIGNATURE) {
     throw new Error(
       `the zip archive has no central directory entry at ${String(at)}`,
@@ -79,6 +89,7 @@ function compressedData(
   entry: Entry,
 ): Uint8Array {
   const at = entry.localHeader;
+  within(view, at + LOCAL_SIZE, `the local file header of ${entry.name}`);
   if (view.getUint32(at, true) !== LOCAL_SIGNATURE) {
     throw new Error(
       `${entry.name} in the zip archive does not start with a local file header`,
@@ -89,6 +100,7 @@ function compressedData(
     LOCAL_SIZE +
     view.getUint16(at + 26, true) +
     view.getUint16(at + 28, true);
+  within(view, start + entry.compressedSize, `the data of ${entry.name}`);
   return archive.subarray(start, start + entry.compressedSize);
 }
 
@@ -106,5 +118,15 @@ export function readZipEntry(archive: Uint8Array, name: string): Uint8Array {
     );
   }
   const data = compressedData(archive, view, entry);
-  return entry.method === STORED ? data : inflateRawSync(data);
+  if (entry.method === STORED) {
+    return data;
+  }
+  try {
+    return inflateRawSync(data);
+  } catch (caught) {
+    throw new Error(
+      `${name} in the zip archive is not deflated data that inflates`,
+      { cause: caught },
+    );
+  }
 }
