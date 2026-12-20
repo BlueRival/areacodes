@@ -176,7 +176,9 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
 - The published package has no dependencies, and stays that way.
 - Run `npm run lint`, `npm run typecheck` and `npm test` before you open the pull request. A
   commit runs them too. The pull request runs them again on Node.js 26, and runs the tests on
-  each older version Node.js still supports, on Linux and on macOS.
+  each older version Node.js still supports, on Linux. Neither the operating system nor the
+  processor can change what areacodes does, so the tests run on Linux x64 only; the comment
+  at the top of `.github/workflows/ci.yml` says why.
 - Add tests with your change. `npm test` fails when coverage is below 100% of lines, branches,
   functions and statements. The tests never reach the network: every source of the update is a
   mock. Where the tests are:
@@ -240,8 +242,7 @@ by the release workflow of this repository:
    `package-lock.json`. Do not set the version by hand. In a pull request from a fork the bot
    cannot push, so there the author sets it, and a check says which version it must be.
 3. Every check that the pull request runs has to pass before the merge: lint, the type check,
-   the tests on each supported version of Node.js on Linux and macOS, the real runs on Linux
-   (x86 and arm64) and macOS, CodeQL, the dependency review and npm audit. The last job of CI
+   the tests and the real runs on each supported version of Node.js, CodeQL, the dependency review and npm audit. The last job of CI
    writes into the summary of the run how long the run took, against the limit in
    `.github/test-time.json`.
 4. The release bot approves the pull request and merges it as soon as the required checks pass.
