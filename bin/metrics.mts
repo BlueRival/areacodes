@@ -1,11 +1,15 @@
-// Measures the tests and the package, prints each metric next to the value recorded in
-// metrics.json, and fails when coverage is lower than recorded. The test count is recorded
-// with the coverage, so a change in either shows in the same diff. The run time depends on
-// the machine and the package size on the data, which the weekly update changes, so those
-// are reported and fail nothing. With --update the measured values are written to the file.
-// test/bin/metrics.test.mts runs the comparison on made-up numbers.
+// Measures the health of the project, prints each metric next to the value recorded in
+// metrics.json, and fails when one is worse than recorded: coverage, the Scorecard score or
+// the Best Practices percentage lower, or more lint diagnostics or open vulnerabilities.
+// The test count is recorded with the coverage, so a change in either shows in the same
+// diff. The run time depends on the machine, the package size on the data, which the weekly
+// update changes, and the release time on the queue of GitHub, so those are reported and
+// fail nothing. With --update the measured values are written to the file.
+// The Scorecard score, the Best Practices percentage and the release time come from the
+// network, so only this command reads them; test/bin/metrics.test.mts runs the comparison
+// and the readers of each source on made-up output.
 
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,6 +22,11 @@ const Metrics = z
     testCount: z.number(),
     testSeconds: z.number(),
     packageBytes: z.number(),
+    lintDiagnostics: z.number(),
+    vulnerabilities: z.number(),
+    scorecardScore: z.number(),
+    bestPracticesPercent: z.number(),
+    releaseMinutes: z.number(),
   })
   .readonly();
 export type Metrics = z.infer<typeof Metrics>;
@@ -25,13 +34,19 @@ export type Metrics = z.infer<typeof Metrics>;
 const Name = Metrics.unwrap().keyof();
 type Name = z.infer<typeof Name>;
 
-// The metrics that may never go down. The others are records.
-const MAY_NOT_FALL: readonly Name[] = ['lineCoverage', 'branchCoverage'];
+// The metrics that may never go down, and those that may never go up. The others are records.
+const MAY_NOT_FALL: readonly Name[] = [
+  'lineCoverage',
+  'branchCoverage',
+  'scorecardScore',
+  'bestPracticesPercent',
+];
+const MAY_NOT_RISE: readonly Name[] = ['lintDiagnostics', 'vulnerabilities'];
 // Differs on every run, so a change of it alone is not worth recording.
 const DEPENDS_ON_THE_MACHINE: readonly Name[] = ['testSeconds'];
 
 interface Comparison {
-  /** The metrics that fail: lower than recorded where they may not fall. */
+  /** The metrics that fail: lower where they may not fall, higher where they may not rise. */
   readonly worse: readonly Name[];
   /** The metrics worth recording again: those that differ, apart from the run time. */
   readonly changed: readonly Name[];
@@ -40,7 +55,11 @@ interface Comparison {
 /** Which measured metrics differ from the recorded ones, and which of them fail. */
 export function compare(recorded: Metrics, measured: Metrics): Comparison {
   return {
-    worse: MAY_NOT_FALL.filter(name => measured[name] < recorded[name]),
+    worse: Name.options.filter(
+      name =>
+        (MAY_NOT_FALL.includes(name) && measured[name] < recorded[name]) ||
+        (MAY_NOT_RISE.includes(name) && measured[name] > recorded[name]),
+    ),
     changed: Name.options.filter(
       name =>
         !DEPENDS_ON_THE_MACHINE.includes(name) &&
@@ -59,11 +78,63 @@ const TestRun = z.object({
   testResults: z.array(z.object({ endTime: z.number() })),
 });
 const Packed = z.tuple([z.object({ unpackedSize: z.number() })]);
+const Lint = z.object({ diagnostics: z.array(z.object({})) });
+const Audit = z.object({
+  metadata: z.object({ vulnerabilities: z.object({ total: z.number() }) }),
+});
+const Scorecard = z.object({ score: z.number() });
+// The API names its fields in snake case; the computed key keeps that name as data.
+const BestPractices = z.array(z.object({ ['tiered_percentage']: z.number() }));
+const PublishTimes = z.record(z.string(), z.string());
+const Pulls = z.array(
+  z.object({ mergedAt: z.string().nullable(), mergeCommit: z.string() }),
+);
+
+/** The number of diagnostics in the output of oxlint --format json. */
+export function lintDiagnostics(output: string): number {
+  return Lint.parse(JSON.parse(output)).diagnostics.length;
+}
+
+/** The number of open vulnerabilities in the output of npm audit --json. */
+export function vulnerabilities(output: string): number {
+  return Audit.parse(JSON.parse(output)).metadata.vulnerabilities.total;
+}
+
+/** The score in a result of the Scorecard API. */
+export function scorecardScore(output: string): number {
+  return Scorecard.parse(JSON.parse(output)).score;
+}
+
+/** The percentage of the project found by the Best Practices API, 0 when none is. */
+export function bestPracticesPercent(output: string): number {
+  const [project] = BestPractices.parse(JSON.parse(output));
+  return project === undefined ? 0 : project.tiered_percentage;
+}
+
+/** The whole minutes from one time to a later one. */
+export function minutesBetween(start: string, end: string): number {
+  return Math.round((Date.parse(end) - Date.parse(start)) / 60_000);
+}
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const metricsFile = join(root, 'metrics.json');
+const Package = z.object({
+  name: z.string(),
+  repository: z.object({ url: z.string() }),
+});
+const pkg = Package.parse(
+  JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')),
+);
+// owner/name, from git+https://github.com/owner/name.git
+const repo = pkg.repository.url.replace(
+  /^git\+https:\/\/github\.com\/(.+)\.git$/u,
+  '$1',
+);
 
-type Tests = Omit<Metrics, 'packageBytes'>;
+type Tests = Pick<
+  Metrics,
+  'lineCoverage' | 'branchCoverage' | 'testCount' | 'testSeconds'
+>;
 
 // Runs every test once, with coverage. A failing test fails the command.
 function measureTests(): Tests {
@@ -97,20 +168,95 @@ function measurePackage(): number {
   return Packed.parse(JSON.parse(output))[0].unpackedSize;
 }
 
-function measure(): Metrics {
+// The standard output of a command that exits with 1 when it finds something.
+function outputOf(command: string, args: readonly string[]): string {
+  return spawnSync(command, args, { cwd: root, encoding: 'utf8' }).stdout;
+}
+
+async function fetchText(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`${url} answered ${String(response.status)}`);
+  }
+  return await response.text();
+}
+
+function gh(path: string, jq: string): string {
+  return execFileSync('gh', ['api', path, '--jq', jq], { encoding: 'utf8' });
+}
+
+// From the merge of the latest release into main to that version being on npm.
+function measureReleaseMinutes(): number {
+  const times = PublishTimes.parse(
+    JSON.parse(outputOf('npm', ['view', pkg.name, 'time', '--json'])),
+  );
+  const version = outputOf('npm', [
+    'view',
+    pkg.name,
+    'dist-tags.latest',
+  ]).trim();
+  const commit = `repos/${repo}/commits/v${version}`;
+  const sha = gh(commit, '.sha').trim();
+  const pulls = Pulls.parse(
+    JSON.parse(
+      gh(
+        `${commit}/pulls`,
+        '[.[] | {mergedAt: .merged_at, mergeCommit: .merge_commit_sha}]',
+      ),
+    ),
+  );
+  const merge = pulls.find(pull => pull.mergeCommit === sha)?.mergedAt;
+  const published = times[version];
+  if (merge === undefined || merge === null || published === undefined) {
+    throw new Error(`v${version} is not the merge of a pull request on npm`);
+  }
+  return minutesBetween(merge, published);
+}
+
+type Health = Pick<
+  Metrics,
+  | 'lintDiagnostics'
+  | 'vulnerabilities'
+  | 'scorecardScore'
+  | 'bestPracticesPercent'
+>;
+
+async function measureHealth(): Promise<Health> {
+  const oxlint = join(root, 'node_modules', '.bin', 'oxlint');
+  const github = `https://github.com/${repo}`;
+  return {
+    lintDiagnostics: lintDiagnostics(outputOf(oxlint, ['--format', 'json'])),
+    vulnerabilities: vulnerabilities(outputOf('npm', ['audit', '--json'])),
+    scorecardScore: scorecardScore(
+      await fetchText(`https://api.scorecard.dev/projects/github.com/${repo}`),
+    ),
+    bestPracticesPercent: bestPracticesPercent(
+      await fetchText(
+        `https://www.bestpractices.dev/projects.json?url=${github}`,
+      ),
+    ),
+  };
+}
+
+async function measure(): Promise<Metrics> {
   execFileSync(process.execPath, [join(root, 'bin', 'build.mts')], {
     stdio: 'inherit',
   });
-  return { ...measureTests(), packageBytes: measurePackage() };
+  return {
+    ...measureTests(),
+    packageBytes: measurePackage(),
+    ...(await measureHealth()),
+    releaseMinutes: measureReleaseMinutes(),
+  };
 }
 
 // Prints each metric with its recorded value. Returns the exit code: 0 when none fails.
-function main(update: boolean): number {
+async function main(update: boolean): Promise<number> {
   const recorded = Metrics.parse(JSON.parse(readFileSync(metricsFile, 'utf8')));
-  const measured = measure();
+  const measured = await measure();
   const { worse, changed } = compare(recorded, measured);
   for (const name of Name.options) {
-    const verdict = worse.includes(name) ? ' LOWER, which fails' : '';
+    const verdict = worse.includes(name) ? ' WORSE, which fails' : '';
     console.log(
       `${name}: ${String(measured[name])} (recorded ${String(recorded[name])})${verdict}`,
     );
@@ -126,5 +272,5 @@ function main(update: boolean): number {
 }
 
 if (import.meta.main) {
-  process.exitCode = main(process.argv.includes('--update'));
+  process.exitCode = await main(process.argv.includes('--update'));
 }

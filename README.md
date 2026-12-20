@@ -185,16 +185,28 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - `test/lint`: the lint rules of our own.
   - `test/release`: the scripts of the release.
   - `test/bin`: the scripts in `bin`.
-- `npm run metrics` runs the tests once and prints the test count, their run time, line and
-  branch coverage, and the size of the package, each next to the value in `metrics.json`. It
-  fails when coverage is lower. When a value changed, run `npm run metrics -- --update` and
-  commit `metrics.json`. The pull request runs it on Node.js 26.
   - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
     builds the package and checks them, once loaded with `require` and once with `import`.
   - `test/real`: the real runs. The pull request packs the package as it is published,
     checks that it holds exactly the files `files` in `package.json` allows and every file
-    `package.json` names, installs it as a user gets it, and loads it with `require` and with `import` on each
-    supported version of Node.js.
+    `package.json` names, installs it as a user gets it, and loads it with `require` and
+    with `import` on each supported version of Node.js.
+- `npm run metrics` measures the health of the project and prints each value next to the one
+  in `metrics.json`:
+  - line and branch coverage, the test count and the run time of the tests;
+  - the size of the package;
+  - lint diagnostics and open vulnerabilities (`npm audit`);
+  - the OpenSSF Scorecard score and the OpenSSF Best Practices percentage (0 until the
+    project is registered);
+  - the minutes from the merge of the latest release into `main` to that version being on
+    npm.
+
+  It fails when coverage, the Scorecard score or the Best Practices percentage is lower, or
+  when there are more lint diagnostics or vulnerabilities. The run time, the package size
+  and the release time are reported only. When a value changed, run
+  `npm run metrics -- --update` and commit `metrics.json`; a pull request that records a
+  worse value says why. The pull request runs it on Node.js 26.
+
 - A change that adds or changes a promise of this README adds or changes its line in
   `test/FEATURES.md`, with the test that checks it.
 - `npm run bench` measures the speed of the library on your machine.

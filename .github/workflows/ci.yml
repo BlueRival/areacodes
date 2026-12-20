@@ -110,9 +110,13 @@ jobs:
         run: npm run typecheck
       - if: ${{ !matrix.latest_lts }}
         run: npm test
-      # Runs the tests once, with coverage, and prints the test count, their run time,
-      # coverage and the size of the package next to the values in metrics.json.
+      # Runs the tests once, with coverage, measures lint, open vulnerabilities, the
+      # Scorecard score, the Best Practices percentage and the time of the latest release,
+      # and prints each next to the value in metrics.json. The token reads the pull request
+      # of the latest release.
       - if: matrix.latest_lts
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: npm run metrics
       # Builds the package, then checks its types as a user of the package sees them.
       - if: matrix.latest_lts
