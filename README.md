@@ -108,7 +108,7 @@ frozen: the same objects are handed to every caller, and none can change them.
 
 The dataset is indexed once, in memory, when the package loads. `get`, `lookup` and `find` are
 lookups in that index. `nearest` measures the distance to every code with a location, a few
-hundred, and answers in tens of microseconds. `npm run bench` measures both on your machine.
+hundred, and answers in tens of microseconds. `npm run bench` measures them on your machine.
 
 ## Upgrading from 0.x
 
@@ -205,18 +205,23 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
-  - the size of the package;
+  - the size of the package, and its size without the data (`dist/data.js`);
+  - the time of each hot path, from `npm run bench`: `lookup` of a phone number, `find`
+    with a query, and `nearest` to a point;
   - lint diagnostics and open vulnerabilities (`npm audit`);
   - the OpenSSF Scorecard score and the OpenSSF Best Practices percentage (0 until the
     project is registered);
   - the minutes from the merge of the latest release into `main` to that version being on
     npm.
 
-  It fails when coverage, the Scorecard score or the Best Practices percentage is lower, or
-  when there are more lint diagnostics or vulnerabilities. The run time, the package size
-  and the release time are reported only. When a value changed, run
-  `npm run metrics -- --update` and commit `metrics.json`; a pull request that records a
-  worse value says why. The pull request runs it on Node.js 26.
+  It fails when coverage, the Scorecard score or the Best Practices percentage is lower,
+  when the package without the data is larger, when there are more lint diagnostics or
+  vulnerabilities, or when a hot path takes more than twice its recorded time. The margin
+  covers the difference between machines; the recorded times are those of the pull
+  request's run. The whole package grows with the data, which the weekly update changes, so
+  its size is reported only, like the run time of the tests and the release time. When a
+  value changed, run `npm run metrics -- --update` and commit `metrics.json`; a pull request
+  that records a worse value says why. The pull request runs it on Node.js 26.
 
 - A change that adds or changes a promise of this README adds or changes its line in
   `test/FEATURES.md`, with the test that checks it.

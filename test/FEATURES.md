@@ -47,7 +47,7 @@ The update is tested in test/update, with mocks for every source: the tests neve
 
 ## Speed
 
-| Promise                                                            | Checked by                                                                                                                                    |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| nearest() measures the distance to each code with a location once. | cost.test.ts "measures the distance to each record with a location once, and no more"                                                         |
-| nearest() answers in tens of microseconds.                         | `npm run bench` prints the time on the machine it runs on (51 on a laptop). Time is not asserted in tests, because it depends on the machine. |
+| Promise                                                            | Checked by                                                                                                                                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| nearest() measures the distance to each code with a location once. | cost.test.ts "measures the distance to each record with a location once, and no more"                                                                                                                   |
+| nearest() answers in tens of microseconds.                         | `npm run metrics` on the pull request fails when `nearest`, `find` or `lookup` takes more than twice the time in `metrics.json`. Time is not asserted in unit tests, because it depends on the machine. |

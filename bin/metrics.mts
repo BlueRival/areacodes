@@ -1,10 +1,13 @@
 // Measures the health of the project, prints each metric next to the value recorded in
 // metrics.json, and fails when one is worse than recorded: coverage, the Scorecard score or
-// the Best Practices percentage lower, or more lint diagnostics or open vulnerabilities.
+// the Best Practices percentage lower; the size of the code, lint diagnostics or open
+// vulnerabilities higher; or a hot path more than twice as slow.
 // The test count is recorded with the coverage, so a change in either shows in the same
-// diff. The run time depends on the machine, the package size on the data, which the weekly
-// update changes, and the release time on the queue of GitHub, so those are reported and
-// fail nothing. With --update the measured values are written to the file.
+// diff. The size of the whole package depends on the data, which the weekly update changes,
+// so only the package without the data is held. The time of a hot path depends on the
+// machine, so it fails only beyond twice the recorded time, and a change of it alone is not
+// worth recording. The run time of the tests and the release time are reported and fail
+// nothing. With --update the measured values are written to the file.
 // The Scorecard score, the Best Practices percentage and the release time come from the
 // network, so only this command reads them; test/bin/metrics.test.mts runs the comparison
 // and the readers of each source on made-up output.
@@ -22,6 +25,10 @@ const Metrics = z
     testCount: z.number(),
     testSeconds: z.number(),
     packageBytes: z.number(),
+    codeBytes: z.number(),
+    lookupMicroseconds: z.number(),
+    findMicroseconds: z.number(),
+    nearestMicroseconds: z.number(),
     lintDiagnostics: z.number(),
     vulnerabilities: z.number(),
     scorecardScore: z.number(),
@@ -41,9 +48,21 @@ const MAY_NOT_FALL: readonly Name[] = [
   'scorecardScore',
   'bestPracticesPercent',
 ];
-const MAY_NOT_RISE: readonly Name[] = ['lintDiagnostics', 'vulnerabilities'];
-// Differs on every run, so a change of it alone is not worth recording.
-const DEPENDS_ON_THE_MACHINE: readonly Name[] = ['testSeconds'];
+const MAY_NOT_RISE: readonly Name[] = [
+  'codeBytes',
+  'lintDiagnostics',
+  'vulnerabilities',
+];
+// The hot paths: each may take up to SLOWER_ALLOWED times its recorded time, which covers
+// the difference between one machine and the next, and fails beyond it.
+const HOT_PATHS: readonly Name[] = [
+  'lookupMicroseconds',
+  'findMicroseconds',
+  'nearestMicroseconds',
+];
+const SLOWER_ALLOWED = 2;
+// Differ on every run, so a change of one alone is not worth recording.
+const DEPENDS_ON_THE_MACHINE: readonly Name[] = ['testSeconds', ...HOT_PATHS];
 
 interface Comparison {
   /** The metrics that fail: lower where they may not fall, higher where they may not rise. */
@@ -58,7 +77,9 @@ export function compare(recorded: Metrics, measured: Metrics): Comparison {
     worse: Name.options.filter(
       name =>
         (MAY_NOT_FALL.includes(name) && measured[name] < recorded[name]) ||
-        (MAY_NOT_RISE.includes(name) && measured[name] > recorded[name]),
+        (MAY_NOT_RISE.includes(name) && measured[name] > recorded[name]) ||
+        (HOT_PATHS.includes(name) &&
+          measured[name] > recorded[name] * SLOWER_ALLOWED),
     ),
     changed: Name.options.filter(
       name =>
@@ -77,7 +98,19 @@ const TestRun = z.object({
   startTime: z.number(),
   testResults: z.array(z.object({ endTime: z.number() })),
 });
-const Packed = z.tuple([z.object({ unpackedSize: z.number() })]);
+const Packed = z.tuple([
+  z.object({
+    unpackedSize: z.number(),
+    files: z.array(z.object({ path: z.string(), size: z.number() })),
+  }),
+]);
+// The data of the package, which the weekly update writes.
+const DATA_FILE = 'dist/data.js';
+const Bench = z.strictObject({
+  lookup: z.number(),
+  find: z.number(),
+  nearest: z.number(),
+});
 const Lint = z.object({ diagnostics: z.array(z.object({})) });
 const Audit = z.object({
   metadata: z.object({ vulnerabilities: z.object({ total: z.number() }) }),
@@ -89,6 +122,30 @@ const PublishTimes = z.record(z.string(), z.string());
 const Pulls = z.array(
   z.object({ mergedAt: z.string().nullable(), mergeCommit: z.string() }),
 );
+
+type Sizes = Pick<Metrics, 'packageBytes' | 'codeBytes'>;
+
+/** The size of the files in the package, and of those without the data, from npm pack --json. */
+export function packageSizes(output: string): Sizes {
+  const [{ unpackedSize, files }] = Packed.parse(JSON.parse(output));
+  const data = files.find(file => file.path === DATA_FILE)?.size ?? 0;
+  return { packageBytes: unpackedSize, codeBytes: unpackedSize - data };
+}
+
+type Speed = Pick<
+  Metrics,
+  'lookupMicroseconds' | 'findMicroseconds' | 'nearestMicroseconds'
+>;
+
+/** The microseconds of each hot path, from the output of npm run bench -- --json. */
+export function benchMicroseconds(output: string): Speed {
+  const { lookup, find, nearest } = Bench.parse(JSON.parse(output));
+  return {
+    lookupMicroseconds: lookup,
+    findMicroseconds: find,
+    nearestMicroseconds: nearest,
+  };
+}
 
 /** The number of diagnostics in the output of oxlint --format json. */
 export function lintDiagnostics(output: string): number {
@@ -159,13 +216,23 @@ function measureTests(): Tests {
 }
 
 // The size of the files in the package. Its compressed size differs between machines.
-function measurePackage(): number {
-  const output = execFileSync(
-    'npm',
-    ['pack', '--dry-run', '--json', '--ignore-scripts'],
-    { cwd: root, encoding: 'utf8' },
+function measurePackage(): Sizes {
+  return packageSizes(
+    execFileSync('npm', ['pack', '--dry-run', '--json', '--ignore-scripts'], {
+      cwd: root,
+      encoding: 'utf8',
+    }),
   );
-  return Packed.parse(JSON.parse(output))[0].unpackedSize;
+}
+
+// The time of each hot path of the built package on this machine.
+function measureSpeed(): Speed {
+  return benchMicroseconds(
+    execFileSync(process.execPath, [join(root, 'bin', 'bench.mts'), '--json'], {
+      cwd: root,
+      encoding: 'utf8',
+    }),
+  );
 }
 
 // The standard output of a command that exits with 1 when it finds something.
@@ -244,7 +311,8 @@ async function measure(): Promise<Metrics> {
   });
   return {
     ...measureTests(),
-    packageBytes: measurePackage(),
+    ...measurePackage(),
+    ...measureSpeed(),
     ...(await measureHealth()),
     releaseMinutes: measureReleaseMinutes(),
   };
