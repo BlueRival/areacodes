@@ -1,3 +1,7 @@
+## 1.0.37 - 2026-12-21
+
+- The README says which TypeScript versions the types need: 4.7 or newer. Every pull request checks it.
+
 ## 1.0.36 - 2026-12-21
 
 - `npm run test:real` runs the real runs of the packed package on your machine.
