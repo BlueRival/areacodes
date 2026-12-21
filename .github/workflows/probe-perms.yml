@@ -1,0 +1,22 @@
+name: Probe perms
+on:
+  pull_request_target:
+    types: [labeled]
+  workflow_run:
+    workflows: [Approval]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        required: true
+        type: number
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - run: echo ok
