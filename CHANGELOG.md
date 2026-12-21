@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.24 - 2026-12-21
+
+- Internal: how a pull request is released is in CONTRIBUTING.md, so the package no longer ships it.
+
 ## 1.0.23 - 2026-12-21
 
 - Internal: only an organization admin lets a pull request into the release queue, which sets the version and writes CHANGELOG.md.
