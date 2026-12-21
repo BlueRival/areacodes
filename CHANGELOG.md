@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.33 - 2026-12-21
+
+- The README shows the Socket badge of the package.
+
 ## 1.0.32 - 2026-12-21
 
 - Internal: each GitHub release lists the change log entries of its version.
