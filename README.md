@@ -81,7 +81,9 @@ const {
 ```
 
 Every function returns a promise. The types are exported too: `AreaCode`, `AreaCodeType`, `Location`, `Query`,
-`NearestOptions` and `Nearby`.
+`NearestOptions` and `Nearby`. `import areaCodes from 'areacodes'` gives the same functions and `InvalidInputError`
+on one object. `import` and `require` load one copy of the package, so an error from either is an
+`instanceof InvalidInputError` from the other.
 
 Every function resolves to records of the type `AreaCode`:
 

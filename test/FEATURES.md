@@ -4,11 +4,12 @@ Each promise of the README and of CONTRIBUTING.md, and the test that checks it. 
 
 ## Usage
 
-| Promise                                               | Checked by                                                                                                                         |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Every function returns a promise.                     | index.test.ts, every test awaits the function it calls; test/consumer/use.cts and use.mts type the results                         |
-| require and import both load the package by its name. | test/consumer/use.cts (require) and test/consumer/use.mts (import), type checked against the built package                         |
-| The types need TypeScript 4.7 or newer.               | test/consumer/tsconfig.oldest.json, checked with typescript-oldest (4.7.4) and the current TypeScript by npm run typecheck:package |
+| Promise                                                                                                                                                    | Checked by                                                                                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Every function returns a promise.                                                                                                                          | index.test.ts, every test awaits the function it calls; test/consumer/use.cts and use.mts type the results                         |
+| require and import both load the package by its name.                                                                                                      | test/consumer/use.cts (require) and test/consumer/use.mts (import), type checked against the built package                         |
+| The types need TypeScript 4.7 or newer.                                                                                                                    | test/consumer/tsconfig.oldest.json, checked with typescript-oldest (4.7.4) and the current TypeScript by npm run typecheck:package |
+| import of the default gives the same functions and InvalidInputError; import and require load one copy, so instanceof InvalidInputError works across them. | test/unit/esm-entry.test.ts; test/real/use.mjs (npm run test:real) on the packed package                                           |
 
 ## Exports
 

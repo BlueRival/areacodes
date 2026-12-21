@@ -261,6 +261,12 @@
       // In a TypeScript file undefined is how a value that is absent is written.
       "files": ["**/*.js"],
       "rules": { "no-undefined": "error" }
+    },
+    {
+      // These tests read the functions of the default export on purpose, to check that the
+      // default and the names of the entry for import agree.
+      "files": ["test/consumer/use.mts", "test/real/use.mjs"],
+      "rules": { "import/no-named-as-default-member": "off" }
     }
   ],
   "ignorePatterns": ["coverage", "dist", ".real", ".release"]
