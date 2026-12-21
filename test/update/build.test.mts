@@ -139,6 +139,25 @@ describe('buildAreaCodes', () => {
     ]);
   });
 
+  it('builds a toll-free code with no country when the report names one', () => {
+    const built = buildAreaCodes(
+      sources({
+        codes: [
+          code({
+            code: '800',
+            geographic: false,
+            tollFree: true,
+            country: 'US',
+            location: '',
+          }),
+        ],
+      }),
+    );
+    expect(built).toEqual([
+      { areaCode: '800', type: 'toll-free', overlays: [] },
+    ]);
+  });
+
   it('builds a non-geographic code with its country and nothing else', () => {
     const built = buildAreaCodes(
       sources({
