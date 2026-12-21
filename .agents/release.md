@@ -1,6 +1,6 @@
 # Release
 
-Every merged pull request is a release. README.md, "Releases", has the full path, and the comment
+Every merged pull request is a release. CONTRIBUTING.md, "Releases", has the full path, and the comment
 at the top of each workflow in `.github/workflows` says what that workflow does.
 
 1. The pull request description has exactly one line `change_scope: revision`, `minor` or

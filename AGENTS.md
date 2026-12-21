@@ -29,7 +29,7 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
 | Read                             | When                                                                                                     |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------- |
 | README.md, "Contribute"          | Changing code, tests, lint rules, the build, or the Node.js versions.                                    |
-| README.md, "Releases"            | Opening or merging a pull request, or when a release or a check fails.                                   |
+| CONTRIBUTING.md, "Releases"      | Opening or merging a pull request, or when a release or a check fails.                                   |
 | README.md, "Data", and `update/` | Changing the update, its sources, or `update/config.json`, or reviewing an update that waits as a draft. |
 | `test/FEATURES.md`               | Adding or changing anything the README promises: each promise names its test.                            |
 | `.github/workflows/<name>.yml`   | Changing a workflow: the comment at its top says what it does and why.                                   |
