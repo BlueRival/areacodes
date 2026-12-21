@@ -2,5 +2,7 @@
   // Wrong uses of the built package, each of which must not compile.
   // lint/must-not-compile.mts compiles this folder and checks the errors.
   "extends": "../../../tsconfig.json",
-  "include": ["./*.mts"]
+  "include": ["./*.mts"],
+  // The main config leaves this folder out; this one checks it.
+  "exclude": []
 }

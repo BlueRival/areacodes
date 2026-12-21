@@ -1,6 +1,7 @@
 // The comparison of the measured metrics with the recorded ones, and the reading of each
 // source's output, on made-up numbers. No test reaches the network.
 
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   benchMicroseconds,
@@ -10,7 +11,9 @@ import {
   type Metrics,
   minutesBetween,
   packageSizes,
+  readMetricsFile,
   scorecardScore,
+  sizeCeiling,
   vulnerabilities,
 } from '../../bin/metrics.mts';
 
@@ -30,10 +33,14 @@ const RECORDED: Metrics = {
   bestPracticesPercent: 100,
   releaseMinutes: 5,
 };
+const CEILING = 20_000;
 
 describe('compare', () => {
   it('finds nothing when every metric is as recorded', () => {
-    expect(compare(RECORDED, RECORDED)).toEqual({ worse: [], changed: [] });
+    expect(compare(CEILING, RECORDED, RECORDED)).toEqual({
+      worse: [],
+      changed: [],
+    });
   });
 
   it.each([
@@ -42,18 +49,17 @@ describe('compare', () => {
     ['scorecardScore', 7.7],
     ['bestPracticesPercent', 99],
   ] as const)('fails when %s is lower, at %d', (name, value) => {
-    expect(compare(RECORDED, { ...RECORDED, [name]: value })).toEqual({
+    expect(compare(CEILING, RECORDED, { ...RECORDED, [name]: value })).toEqual({
       worse: [name],
       changed: [name],
     });
   });
 
   it.each([
-    ['codeBytes', 3001],
     ['lintDiagnostics', 1],
     ['vulnerabilities', 2],
   ] as const)('fails when %s is higher, at %d', (name, value) => {
-    expect(compare(RECORDED, { ...RECORDED, [name]: value })).toEqual({
+    expect(compare(CEILING, RECORDED, { ...RECORDED, [name]: value })).toEqual({
       worse: [name],
       changed: [name],
     });
@@ -64,20 +70,31 @@ describe('compare', () => {
     ['testCount', 51],
     ['packageBytes', 10_001],
     ['packageBytes', 9999],
+    ['packageBytes', 20_000],
+    ['codeBytes', 3001],
+    ['codeBytes', 2999],
     ['scorecardScore', 8],
     ['releaseMinutes', 50],
   ] as const)('only reports %s when it changes to %d', (name, value) => {
-    expect(compare(RECORDED, { ...RECORDED, [name]: value })).toEqual({
+    expect(compare(CEILING, RECORDED, { ...RECORDED, [name]: value })).toEqual({
       worse: [],
       changed: [name],
     });
   });
 
+  it('fails when the package is larger than the ceiling (L7), however it grew', () => {
+    expect(
+      compare(CEILING, RECORDED, { ...RECORDED, packageBytes: 20_001 }),
+    ).toEqual({ worse: ['packageBytes'], changed: ['packageBytes'] });
+  });
+
   it('never fails on the run time, nor asks to record it', () => {
-    expect(compare(RECORDED, { ...RECORDED, testSeconds: 3 })).toEqual({
-      worse: [],
-      changed: [],
-    });
+    expect(compare(CEILING, RECORDED, { ...RECORDED, testSeconds: 3 })).toEqual(
+      {
+        worse: [],
+        changed: [],
+      },
+    );
   });
 
   it.each([
@@ -87,7 +104,9 @@ describe('compare', () => {
   ] as const)(
     'fails when %s is more than twice as slow, at %d',
     (name, value) => {
-      expect(compare(RECORDED, { ...RECORDED, [name]: value })).toEqual({
+      expect(
+        compare(CEILING, RECORDED, { ...RECORDED, [name]: value }),
+      ).toEqual({
         worse: [name],
         changed: [],
       });
@@ -100,11 +119,16 @@ describe('compare', () => {
       lookupMicroseconds: 2,
       nearestMicroseconds: 39,
     };
-    expect(compare(RECORDED, measured)).toEqual({ worse: [], changed: [] });
+    expect(compare(CEILING, RECORDED, measured)).toEqual({
+      worse: [],
+      changed: [],
+    });
   });
 
   it('never asks to record a faster hot path, which differs on every run', () => {
-    expect(compare(RECORDED, { ...RECORDED, findMicroseconds: 0.5 })).toEqual({
+    expect(
+      compare(CEILING, RECORDED, { ...RECORDED, findMicroseconds: 0.5 }),
+    ).toEqual({
       worse: [],
       changed: [],
     });
@@ -112,10 +136,59 @@ describe('compare', () => {
 
   it('lists every change in the order of the file', () => {
     const measured = { ...RECORDED, packageBytes: 9000, testCount: 60 };
-    expect(compare(RECORDED, measured)).toEqual({
+    expect(compare(CEILING, RECORDED, measured)).toEqual({
       worse: [],
       changed: ['testCount', 'packageBytes'],
     });
+  });
+});
+
+// Comparable packages of the sizes given.
+function sizes(...bytes: readonly number[]) {
+  return bytes.map(unpackedBytes => ({ name: 'p', why: 'w', unpackedBytes }));
+}
+
+describe('sizeCeiling', () => {
+  it('is 125% of the middle size of an odd number of packages', () => {
+    expect(sizeCeiling(sizes(300, 100, 200))).toBe(250);
+  });
+
+  it('is 125% of the mean of the two middle sizes of an even number, in whole bytes down', () => {
+    expect(sizeCeiling(sizes(100, 400, 201, 9000))).toBe(375);
+  });
+});
+
+const FILE_TEXT = readFileSync(
+  new URL('../../metrics.json', import.meta.url),
+  'utf8',
+);
+
+describe('metrics.json', () => {
+  const file = readMetricsFile(FILE_TEXT);
+
+  it('names 2 to 5 comparable packages, each with why it compares', () => {
+    expect(file.size.comparablePackages.length).toBeGreaterThanOrEqual(2);
+    expect(file.size.comparablePackages.length).toBeLessThanOrEqual(5);
+    for (const comparable of file.size.comparablePackages) {
+      expect(comparable.why.length).toBeGreaterThan(20);
+    }
+  });
+
+  it('records the ceiling of its comparable packages, and a size under it', () => {
+    expect(file.size.ceilingBytes).toBe(
+      sizeCeiling(file.size.comparablePackages),
+    );
+    expect(file.metrics.packageBytes).toBeLessThanOrEqual(
+      file.size.ceilingBytes,
+    );
+  });
+
+  it('refuses a file with no comparable package', () => {
+    const text = JSON.stringify({
+      ...RECORDED,
+      size: { comparablePackages: [], ceilingBytes: 0 },
+    });
+    expect(() => readMetricsFile(text)).toThrow();
   });
 });
 

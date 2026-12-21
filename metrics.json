@@ -1,16 +1,36 @@
 {
   "lineCoverage": 100,
   "branchCoverage": 100,
-  "testCount": 422,
-  "testSeconds": 3.4,
-  "packageBytes": 169990,
-  "codeBytes": 14813,
-  "lookupMicroseconds": 0.39,
-  "findMicroseconds": 5.87,
-  "nearestMicroseconds": 70.27,
+  "testCount": 436,
+  "testSeconds": 9.2,
+  "packageBytes": 82090,
+  "codeBytes": 16798,
+  "lookupMicroseconds": 0.31,
+  "findMicroseconds": 6.67,
+  "nearestMicroseconds": 76.3,
   "lintDiagnostics": 0,
   "vulnerabilities": 0,
-  "scorecardScore": 9.4,
+  "scorecardScore": 9.6,
   "bestPracticesPercent": 0,
-  "releaseMinutes": 3
+  "releaseMinutes": 3,
+  "size": {
+    "comparablePackages": [
+      {
+        "name": "areacode-city-states",
+        "why": "Looks up the city and state of a US or Canadian phone number or area code, from data held in memory: a fork of an older areacodes.",
+        "unpackedBytes": 63085
+      },
+      {
+        "name": "phone-number-to-timezone",
+        "why": "Finds the place and time zone of a NANP phone number or area code, from data held in memory.",
+        "unpackedBytes": 91693
+      },
+      {
+        "name": "areacode-to-zipcode",
+        "why": "Gives the city, state, country and a ZIP code of an area code, from data held in memory.",
+        "unpackedBytes": 169203
+      }
+    ],
+    "ceilingBytes": 114616
+  }
 }

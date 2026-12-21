@@ -33,14 +33,14 @@
     "src/**/*.ts",
     "src/**/*.mts",
     "test/**/*.ts",
-    "test/lint/**/*.mts",
+    "test/**/*.mts",
     "lint/**/*.mts",
     "update/**/*.mts",
     "bin/**/*.mts",
     ".github/scripts/**/*.mts",
-    "test/release/**/*.mts",
-    "test/update/**/*.mts",
-    "test/real/**/*.mts",
     "vitest.config.mts"
-  ]
+  ],
+  // The consumer check (npm run typecheck:package) checks these against the packed package;
+  // its misuse examples must fail to compile.
+  "exclude": ["test/consumer"]
 }

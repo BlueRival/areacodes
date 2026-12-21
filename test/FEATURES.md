@@ -25,10 +25,10 @@ Each promise of the README, and the test that checks it. A change that adds or c
 
 ## Records
 
-| Promise                                    | Checked by                                                                                                                     |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Records are frozen and cannot be changed.  | search.test.ts "freezes every record, its location and its overlays"; index.test.ts "hands out records that cannot be changed" |
-| Every record has the fields of the README. | The compiler: src/data.ts is typed as AreaCode[], so a record with a missing or wrong field does not build                     |
+| Promise                                    | Checked by                                                                                                                                                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Records are frozen and cannot be changed.  | search.test.ts "freezes every record, its location and its overlays"; index.test.ts "hands out records that cannot be changed"                                                                                                                               |
+| Every record has the fields of the README. | The compiler: src/data.ts is typed as Row[], so a row with a missing or wrong field does not build; rows.test.ts "gives every field of a code that has them all" and render.test.mts "gives back the same record through toAreaCode, whatever fields it has" |
 
 ## Data
 
