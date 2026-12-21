@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.26 - 2026-12-21
+
+- The package is half the size: 82 KB unpacked instead of 170 KB. The records it returns are unchanged.
+
 ## 1.0.25 - 2026-12-21
 
 - Internal: the label `release` lets an admin's own pull request into the release queue again.
