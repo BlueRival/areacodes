@@ -42,5 +42,5 @@
   ],
   // The consumer check (npm run typecheck:package) checks these against the packed package;
   // its misuse examples must fail to compile.
-  "exclude": ["test/consumer"]
+  "exclude": ["test/consumer", ".release"]
 }

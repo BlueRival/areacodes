@@ -70,9 +70,9 @@ jobs:
       - if: ${{ !matrix.latest_lts }}
         run: npm test
       # Runs the tests once, with coverage, measures the size of the package, the time of
-      # each hot path, lint, open vulnerabilities, the Scorecard score, the Best Practices
-      # percentage and the time of the latest release, and prints each next to the value in
-      # metrics.json. The times of the hot paths in metrics.json are those of this step. The token reads the pull request
+      # each hot path against the latest release on this runner, lint, open vulnerabilities,
+      # the Scorecard score, the Best Practices percentage and the time of the latest release,
+      # and prints each next to the value in metrics.json. The token reads the pull request
       # of the latest release.
       - if: matrix.latest_lts
         env:

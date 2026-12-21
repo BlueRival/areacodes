@@ -219,10 +219,12 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
     npm.
 
   It fails when coverage, the Scorecard score or the Best Practices percentage is lower,
-  when there are more lint diagnostics or vulnerabilities, when a hot path takes more than
-  twice its recorded time, or when the package is larger than its ceiling. The margin of
-  the hot paths covers the difference between machines; the recorded times are those of the
-  pull request's run. The size of the package may grow with features, fixes and the weekly
+  when there are more lint diagnostics or vulnerabilities, when a hot path is more than 25%
+  slower than in the latest release, or when the package is larger than its ceiling. The
+  time of a hot path depends on the machine, so `npm run metrics` downloads the latest
+  release from npm and runs the benchmark on the build and on the release in turns, three
+  times each, on the same machine, and keeps the fastest run of each. The recorded times
+  are records only. The size of the package may grow with features, fixes and the weekly
   data, up to the ceiling: 125% of the median size of the comparable packages that
   `metrics.json` names, each with why it compares. Sizes are npm's unpacked size. The list is
   checked again at each major release and when areacodes adds a feature those packages

@@ -1,22 +1,30 @@
 // Measures the health of the project, prints each metric next to the value recorded in
 // metrics.json, and fails when one is worse than recorded: coverage, the Scorecard score or
 // the Best Practices percentage lower; lint diagnostics or open vulnerabilities higher; or a
-// hot path more than twice as slow. The size of the package has a ceiling instead (L7 of the
+// hot path more than 25% slower than the latest release. The size of the package has a ceiling instead (L7 of the
 // BlueRival open-source standard): it may grow with features and fixes, and fails only above
 // 125% of the median size of the comparable packages that metrics.json names. Compare again,
 // and edit that list, at each major release and when areacodes adds a feature they lack.
 // The test count is recorded with the coverage, so a change in either shows in the same
-// diff. The time of a hot path depends on the machine, so it fails only beyond twice the
-// recorded time, and a change of it alone is not worth recording. The run time of the tests
+// diff. The time of a hot path depends on the machine, so the build and the latest release,
+// downloaded from npm, run in turns on the same machine, and the build fails only beyond
+// 125% of the release's time. The recorded time is a record, and a change of it alone is
+// not worth recording. The run time of the tests
 // and the release time are reported and fail nothing. With --update the measured values are
 // written to the file, with the ceiling of the comparable packages.
-// The Scorecard score, the Best Practices percentage and the release time come from the
-// network, so only this command reads them; test/bin/metrics.test.mts runs the comparison
+// The Scorecard score, the Best Practices percentage, the release time and the latest
+// release come from the network, so only this command reads them; test/bin/metrics.test.mts runs the comparison
 // and the readers of each source on made-up output.
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import {
+  copyFileSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
 
@@ -51,15 +59,30 @@ const MAY_NOT_FALL: readonly Name[] = [
   'bestPracticesPercent',
 ];
 const MAY_NOT_RISE: readonly Name[] = ['lintDiagnostics', 'vulnerabilities'];
-// The hot paths: each may take up to SLOWER_ALLOWED times its recorded time, which covers
-// the difference between one machine and the next, and fails beyond it.
-const HOT_PATHS: readonly Name[] = [
+// The hot paths: each may take up to SLOWER_ALLOWED times the time of the latest release,
+// measured on the same machine in turns with the build, and fails beyond it. The allowance
+// covers the noise between two runs of the same code.
+const HotPath = z.enum([
   'lookupMicroseconds',
   'findMicroseconds',
   'nearestMicroseconds',
-];
-const SLOWER_ALLOWED = 2;
+]);
+type HotPath = z.infer<typeof HotPath>;
+const HOT_PATHS: readonly Name[] = HotPath.options;
+
+function isHotPath(name: Name): name is HotPath {
+  return HotPath.safeParse(name).success;
+}
+const SLOWER_ALLOWED = 1.25;
 // Differ on every run, so a change of one alone is not worth recording.
+type Speed = Pick<Metrics, HotPath>;
+/** What the metrics are held against, beyond their recorded values. */
+export interface Limits {
+  /** The most bytes the package may hold. */
+  readonly ceilingBytes: number;
+  /** The time of each hot path of the latest release, on the same machine as the build. */
+  readonly release: Speed;
+}
 const DEPENDS_ON_THE_MACHINE: readonly Name[] = ['testSeconds', ...HOT_PATHS];
 
 interface Comparison {
@@ -107,9 +130,9 @@ export function sizeCeiling(comparables: readonly Comparable[]): number {
 
 /** Which measured metrics differ from the recorded ones, and which of them fail. */
 export function compare(
-  ceilingBytes: number,
   recorded: Metrics,
   measured: Metrics,
+  { ceilingBytes, release }: Limits,
 ): Comparison {
   return {
     worse: Name.options.filter(
@@ -117,8 +140,7 @@ export function compare(
         (name === 'packageBytes' && measured[name] > ceilingBytes) ||
         (MAY_NOT_FALL.includes(name) && measured[name] < recorded[name]) ||
         (MAY_NOT_RISE.includes(name) && measured[name] > recorded[name]) ||
-        (HOT_PATHS.includes(name) &&
-          measured[name] > recorded[name] * SLOWER_ALLOWED),
+        (isHotPath(name) && measured[name] > release[name] * SLOWER_ALLOWED),
     ),
     changed: Name.options.filter(
       name =>
@@ -151,6 +173,9 @@ const Bench = z.strictObject({
   find: z.number(),
   nearest: z.number(),
 });
+const PackedRelease = z.tuple([z.object({ filename: z.string() })]);
+// How many times the build and the release each run the benchmark, in turns.
+const BENCH_PAIRS = 3;
 const Lint = z.object({ diagnostics: z.array(z.object({})) });
 const Audit = z.object({
   metadata: z.object({ vulnerabilities: z.object({ total: z.number() }) }),
@@ -177,10 +202,15 @@ export function packageSizes(output: string): Sizes {
   };
 }
 
-type Speed = Pick<
-  Metrics,
-  'lookupMicroseconds' | 'findMicroseconds' | 'nearestMicroseconds'
->;
+/** The fastest time of each hot path over several runs. */
+export function fastest(runs: readonly Speed[]): Speed {
+  const least = (name: HotPath) => Math.min(...runs.map(run => run[name]));
+  return {
+    lookupMicroseconds: least('lookupMicroseconds'),
+    findMicroseconds: least('findMicroseconds'),
+    nearestMicroseconds: least('nearestMicroseconds'),
+  };
+}
 
 /** The microseconds of each hot path, from the output of npm run bench -- --json. */
 export function benchMicroseconds(output: string): Speed {
@@ -270,14 +300,55 @@ function measurePackage(): Sizes {
   );
 }
 
-// The time of each hot path of the built package on this machine.
-function measureSpeed(): Speed {
+// The latest release, unpacked under .release with a copy of the benchmark, whose import of
+// ../dist/index.js then reads the release. Returns the path of that copy.
+function unpackRelease(): string {
+  const base = resolve(root);
+  const folder = join(base, '.release');
+  // The folder is deleted below: it must sit directly in the checkout, two levels or more below /.
+  if (base.split(sep).length < 3 || dirname(folder) !== base) {
+    throw new Error(`${folder} is not directly in the checkout ${base}`);
+  }
+  rmSync(folder, { recursive: true, force: true });
+  mkdirSync(folder);
+  const [{ filename }] = PackedRelease.parse(
+    JSON.parse(
+      execFileSync(
+        'npm',
+        ['pack', `${pkg.name}@latest`, '--json', '--pack-destination', folder],
+        { cwd: folder, encoding: 'utf8' },
+      ),
+    ),
+  );
+  execFileSync('tar', ['-xzf', join(folder, filename), '-C', folder]);
+  const bench = join(folder, 'package', 'bin', 'bench.mts');
+  mkdirSync(dirname(bench));
+  copyFileSync(join(root, 'bin', 'bench.mts'), bench);
+  return bench;
+}
+
+function runBench(bench: string): Speed {
   return benchMicroseconds(
-    execFileSync(process.execPath, [join(root, 'bin', 'bench.mts'), '--json'], {
+    execFileSync(process.execPath, [bench, '--json'], {
       cwd: root,
       encoding: 'utf8',
     }),
   );
+}
+
+// The time of each hot path of the build and of the latest release, on this machine. The two
+// run in turns, and each keeps its fastest run, so a busy moment of the machine slows neither.
+function measureSpeed(): { build: Speed; release: Speed } {
+  const releaseBench = unpackRelease();
+  const buildBench = join(root, 'bin', 'bench.mts');
+  const pairs = Array.from({ length: BENCH_PAIRS }, () => ({
+    build: runBench(buildBench),
+    release: runBench(releaseBench),
+  }));
+  return {
+    build: fastest(pairs.map(pair => pair.build)),
+    release: fastest(pairs.map(pair => pair.release)),
+  };
 }
 
 // The standard output of a command that exits with 1 when it finds something.
@@ -350,17 +421,29 @@ async function measureHealth(): Promise<Health> {
   };
 }
 
-async function measure(): Promise<Metrics> {
+async function measure(): Promise<{ metrics: Metrics; release: Speed }> {
   execFileSync(process.execPath, [join(root, 'bin', 'build.mts')], {
     stdio: 'inherit',
   });
+  const speed = measureSpeed();
   return {
-    ...measureTests(),
-    ...measurePackage(),
-    ...measureSpeed(),
-    ...(await measureHealth()),
-    releaseMinutes: measureReleaseMinutes(),
+    metrics: {
+      ...measureTests(),
+      ...measurePackage(),
+      ...speed.build,
+      ...(await measureHealth()),
+      releaseMinutes: measureReleaseMinutes(),
+    },
+    release: speed.release,
   };
+}
+
+// What a metric is held against, after its recorded value.
+function limitOf(name: Name, ceilingBytes: number, release: Speed): string {
+  if (name === 'packageBytes') {
+    return `, ceiling ${String(ceilingBytes)}`;
+  }
+  return isHotPath(name) ? `, release ${String(release[name])}` : '';
 }
 
 // Prints each metric with its recorded value. Returns the exit code: 0 when none fails.
@@ -369,12 +452,14 @@ async function main(update: boolean): Promise<number> {
     readFileSync(metricsFile, 'utf8'),
   );
   const ceilingBytes = sizeCeiling(size.comparablePackages);
-  const measured = await measure();
-  const { worse, changed } = compare(ceilingBytes, recorded, measured);
+  const { metrics: measured, release } = await measure();
+  const { worse, changed } = compare(recorded, measured, {
+    ceilingBytes,
+    release,
+  });
   for (const name of Name.options) {
     const verdict = worse.includes(name) ? ' WORSE, which fails' : '';
-    const limit =
-      name === 'packageBytes' ? `, ceiling ${String(ceilingBytes)}` : '';
+    const limit = limitOf(name, ceilingBytes, release);
     console.log(
       `${name}: ${String(measured[name])} (recorded ${String(recorded[name])}${limit})${verdict}`,
     );
