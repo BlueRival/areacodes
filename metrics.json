@@ -3,7 +3,7 @@
   "branchCoverage": 100,
   "testCount": 422,
   "testSeconds": 3.4,
-  "packageBytes": 172900,
+  "packageBytes": 169990,
   "codeBytes": 14813,
   "lookupMicroseconds": 0.39,
   "findMicroseconds": 5.87,
