@@ -1,3 +1,7 @@
+## 1.0.25 - 2026-12-21
+
+- Internal: the label `release` lets an admin's own pull request into the release queue again.
+
 ## 1.0.24 - 2026-12-21
 
 - Internal: how a pull request is released is in CONTRIBUTING.md, so the package no longer ships it.
