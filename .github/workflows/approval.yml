@@ -1,18 +1,24 @@
 name: Approval
 
-# Rings the release queue when someone approves a pull request. It holds no token and runs
-# no code: the release queue (release-queue.yml) runs from main, reads the reviews itself,
-# and takes the pull request only when an admin approved its current head commit.
+# Rings the release queue when someone approves a pull request or adds the label "release"
+# to it. It holds no token and runs no code: the release queue (release-queue.yml) runs from
+# main, checks who approved or labeled, and which commit, and takes the pull request only on
+# an admin's approval of its current head commit.
+#
+# The label rings through here, not through pull_request_target in the queue itself: GitHub
+# restricts pull_request_target on public repositories by default.
 on:
   pull_request_review:
     types: [submitted]
+  pull_request:
+    types: [labeled]
 
 permissions: {}
 
 jobs:
   approved:
     name: Approved
-    if: github.event.review.state == 'approved'
+    if: github.event.review.state == 'approved' || github.event.label.name == 'release'
     runs-on: ubuntu-latest
     steps:
       - name: Ring the release queue

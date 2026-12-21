@@ -8,9 +8,9 @@ name: Release queue
 #
 # A pull request enters the queue when an admin of the repository (the write role is not
 # enough):
-#   - approves its current head commit (approval.yml rings this workflow),
-#   - adds the label "release", for a pull request the admin opened, which GitHub does not
-#     let its author approve, or
+#   - approves its current head commit,
+#   - adds the label "release" to a pull request an admin opened, which GitHub does not
+#     let its author approve (approval.yml rings this workflow for both), or
 #   - runs it by hand: Actions, Release queue, Run workflow, or
 #       gh workflow run release-queue.yml -f pull_request=<number>
 # A push after the approval needs a new approval.
@@ -30,8 +30,6 @@ on:
   workflow_run:
     workflows: [Approval]
     types: [completed]
-  pull_request_target:
-    types: [labeled]
   workflow_dispatch:
     inputs:
       pull_request:
@@ -47,7 +45,6 @@ jobs:
     name: Release queue
     if: >-
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success') ||
-      (github.event_name == 'pull_request_target' && github.event.label.name == 'release') ||
       github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # Waits for the required checks of one pull request. They take up to 15 minutes, and
@@ -73,20 +70,19 @@ jobs:
           client-id: ${{ vars.RELEASE_BOT_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
       # Which pull request rang, and the commit that was approved. An approval rings with the
-      # head commit it was given on; a label with the head commit it was added on.
+      # head commit it was given on; a label with the head commit it was added on. A label
+      # rings as an event "pull_request", an approval as "pull_request_review".
       - name: Which pull request
         id: which
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           DISPATCHED: ${{ inputs.pull_request }}
-          LABELED: ${{ github.event.pull_request.number }}
-          LABELED_ON: ${{ github.event.pull_request.head.sha }}
           REVIEWED_ON: ${{ github.event.workflow_run.head_sha }}
+          RANG_BY: ${{ github.event.workflow_run.event }}
         run: |
           case "$EVENT" in
             workflow_dispatch) number="$DISPATCHED" approved_on="" ;;
-            pull_request_target) number="$LABELED" approved_on="$LABELED_ON" ;;
             workflow_run)
               approved_on="$REVIEWED_ON"
               # The open pull requests are searched, not the commit's: a commit of a fork
@@ -98,9 +94,14 @@ jobs:
           if [ -z "$number" ]; then
             echo "No open pull request has $REVIEWED_ON as its head: the approval is for an older commit."
           fi
+          labeled=false
+          if [ "$EVENT" = workflow_run ] && [ "$RANG_BY" = pull_request ]; then
+            labeled=true
+          fi
           {
             echo "number=$number"
             echo "approved_on=$approved_on"
+            echo "labeled=$labeled"
           } >> "$GITHUB_OUTPUT"
       # Read when its turn comes, so the queue works on the pull request as it is now.
       - name: Read the pull request
@@ -111,7 +112,7 @@ jobs:
           PULL_REQUEST: ${{ steps.which.outputs.number }}
         run: |
           gh pr view "$PULL_REQUEST" --repo "$REPO" \
-            --json state,isDraft,isCrossRepository,headRefName,headRefOid,baseRefName,body,title,author \
+            --json state,isDraft,isCrossRepository,headRefName,headRefOid,baseRefName,body,title,author,labels \
             > "$RUNNER_TEMP/pull-request.json"
           open="$(jq -r '.state == "OPEN" and (.isDraft | not)' "$RUNNER_TEMP/pull-request.json")"
           if [ "$open" != true ]; then
@@ -149,7 +150,9 @@ jobs:
         run: npm ci --prefix tools/.github/scripts --ignore-scripts
       # Only an admin's approval of the commit that is the head now lets it in. A run by hand
       # approves the head commit it finds. The role is looked up now, not when the approval
-      # was given.
+      # was given. A label counts only on a pull request an admin opened, while it still has
+      # the label, for the admin who added it: GitHub names that person as the run's
+      # triggering actor, which the pull request's own files cannot change.
       - name: Approved by an admin
         id: approved
         if: steps.pr.outputs.open == 'true'
@@ -159,7 +162,8 @@ jobs:
           PULL_REQUEST: ${{ steps.which.outputs.number }}
           APPROVED_ON: ${{ steps.which.outputs.approved_on }}
           HEAD: ${{ steps.pr.outputs.old }}
-          SENDER: ${{ github.event.sender.login }}
+          LABELED: ${{ steps.which.outputs.labeled }}
+          LABELER: ${{ github.event.workflow_run.triggering_actor.login }}
           ACTOR: ${{ github.actor }}
           BOT_NAME: ${{ steps.bot.outputs.app-slug }}[bot]
           TOOLS: ${{ github.workspace }}/tools/.github/scripts
@@ -170,10 +174,16 @@ jobs:
               '{login: $login, role: $role, commit: $commit}'
           }
           {
-            case "$EVENT" in
-              workflow_dispatch) approval "$ACTOR" "$HEAD" ;;
-              pull_request_target) approval "$SENDER" "$APPROVED_ON" ;;
-              workflow_run)
+            author="$(jq -r .author.login "$RUNNER_TEMP/pull-request.json")"
+            has_label="$(jq -r '[.labels[].name] | index("release") != null' "$RUNNER_TEMP/pull-request.json")"
+            case "$EVENT/$LABELED" in
+              workflow_dispatch/*) approval "$ACTOR" "$HEAD" ;;
+              workflow_run/true)
+                if [ "$has_label" = true ] && [ "$(approval "$author" "" | jq -r .role)" = admin ]; then
+                  approval "$LABELER" "$APPROVED_ON"
+                fi
+                ;;
+              workflow_run/*)
                 gh api "repos/$REPO/pulls/$PULL_REQUEST/reviews" --paginate \
                   --jq '.[] | select(.state == "APPROVED") | .user.login + " " + .commit_id' |
                   while read -r user commit; do approval "$user" "$commit"; done
@@ -340,8 +350,8 @@ jobs:
             -f description="Left the release queue without a merge. It needs a new approval."
       # A label lets one head commit in, once. The next turn needs the label added again.
       - name: Take the label off
-        if: always() && github.event_name == 'pull_request_target'
+        if: always() && steps.which.outputs.labeled == 'true' && steps.which.outputs.number
         env:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
-          PULL_REQUEST: ${{ github.event.pull_request.number }}
+          PULL_REQUEST: ${{ steps.which.outputs.number }}
         run: gh pr edit "$PULL_REQUEST" --repo "$REPO" --remove-label release
