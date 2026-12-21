@@ -57,6 +57,7 @@
     "oxlint-tsgolint": "7.1.2000",
     "prettier": "3.10.3",
     "typescript": "7.1.2",
+    "typescript-oldest": "npm:typescript@4.7.4",
     "vitest": "5.1.2",
     "yaml": "2.9.1",
     "zod": "4.6.7"
@@ -69,7 +70,7 @@
     "format": "prettier --write .",
     "lint": "npm run build && oxlint && node lint/suppressions.mts",
     "typecheck": "tsc -p tsconfig.json",
-    "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json && node lint/must-not-compile.mts",
+    "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json && tsc -p test/consumer/tsconfig.oldest.json && node node_modules/typescript-oldest/bin/tsc -p test/consumer/tsconfig.oldest.json && node lint/must-not-compile.mts",
     "test-watch": "vitest",
     "test": "vitest run --coverage",
     "test:real": "rm -rf .real areacodes-*.tgz && npm pack --silent && sh test/real/run-package.sh areacodes-*.tgz",
