@@ -1,6 +1,6 @@
-# What the README promises, and the test that checks it
+# What the README and CONTRIBUTING.md promise, and the test that checks it
 
-Each promise of the README, and the test that checks it. A change that adds or changes a promise adds or changes its line here, with its test. Unit tests are in test/unit. The types a user sees are checked by test/consumer (`npm run typecheck:package`).
+Each promise of the README and of CONTRIBUTING.md, and the test that checks it. A change that adds or changes a promise adds or changes its line here, with its test. Unit tests are in test/unit. The types a user sees are checked by test/consumer (`npm run typecheck:package`).
 
 ## Usage
 
@@ -9,7 +9,7 @@ Each promise of the README, and the test that checks it. A change that adds or c
 | Every function returns a promise.                     | index.test.ts, every test awaits the function it calls; test/consumer/use.cts and use.mts type the results |
 | require and import both load the package by its name. | test/consumer/use.cts (require) and test/consumer/use.mts (import), type checked against the built package |
 
-## Functions
+## Exports
 
 | Promise                                                                                                            | Checked by                                                                                                                                                                   |
 | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -22,8 +22,9 @@ Each promise of the README, and the test that checks it. A change that adds or c
 | nearest() sorts by distance in kilometers on the earth, nearest first.                                             | search.test.ts "sorts the codes that have a location by distance, nearest first"; search.test.ts "measures the distance on the earth in kilometers"                          |
 | nearest() takes the query fields and limit, and leaves out codes without a location.                               | search.test.ts "applies the query"; search.test.ts "returns at most limit codes"; search.test.ts "sorts the codes that have a location..."                                   |
 | nearest() rejects with InvalidInputError for a point not on the earth or a limit below 1.                          | search.test.ts "refuses the point %j with the options %j"; search.test.ts "accepts the poles and the antimeridian"; index.test.ts "rejects a point that is not on the earth" |
+| InvalidInputError has the name InvalidInputError and a message that says what was wrong.                           | index.test.ts "names its error InvalidInputError, with a message that says what was wrong"                                                                                   |
 
-## Records
+## Records (Usage)
 
 | Promise                                    | Checked by                                                                                                                                                                                                                                                   |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -32,7 +33,7 @@ Each promise of the README, and the test that checks it. A change that adds or c
 
 ## Data
 
-The update is tested in test/update, with mocks for every source: the tests never reach the network.
+"Data" in the README and "Data update" in CONTRIBUTING.md. The update is tested in test/update, with mocks for every source: the tests never reach the network.
 
 | Promise                                                                                                                                | Checked by                                                                                                                                                                                                                  |
 | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

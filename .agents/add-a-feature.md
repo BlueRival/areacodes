@@ -2,7 +2,7 @@
 
 1. Open a GitHub issue that says what the feature does for the user. Make a branch named
    `<issue>-<short name>` from `main`.
-2. Write the README text for the feature first, under "Functions" or "Records". Add its line to
+2. Write the README text for the feature first, under "Exports", its own section, or the table of records under "Usage". Add its line to
    `test/FEATURES.md`, naming the test that will check it.
 3. Write that test in `test/unit`, run `npm test`, and see it fail.
 4. Write the code in `src` until the test passes. The library gets no runtime dependency.

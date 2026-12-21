@@ -1,7 +1,7 @@
 # Add or drop a Node.js line
 
 areacodes supports every Node.js line that the Node.js project still maintains
-(https://github.com/nodejs/Release). README.md, "Contribute", says how the versions are used.
+(https://github.com/nodejs/Release). CONTRIBUTING.md, "Build and test", says how the versions are used.
 
 When a new LTS line is released, the real runs of every pull request fail until areacodes moves
 to it. Open a GitHub issue and a branch named `<issue>-<short name>`, then follow the steps in

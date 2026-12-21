@@ -1,17 +1,121 @@
 # Contributing to areacodes
 
-Thank you for helping. How to build areacodes and test it is in the README;
-how a pull request is approved, merged and released is below.
-
-- [Contribute](README.md#contribute): the Node.js version, the build, the tests, coverage and
-  code style.
-- [Data](README.md#data): where the area codes come from, and how the weekly update works.
-  `src/data.ts` is written by `npm run update` only.
+Thank you for helping. This file says how to build and test areacodes, how the data is updated, and how a pull
+request is approved, merged and released.
 
 To report a vulnerability, do not open an issue. [SECURITY.md](SECURITY.md) says how to report
 it privately.
 
 Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
+## Build and test
+
+Fork the repository on GitHub, make a branch from `main`, and open a pull request against
+`main`.
+
+- Work on areacodes with the latest LTS version of Node.js, which is Node.js 26 today. `.nvmrc`
+  names it, so `nvm use` selects it. Lint, the type check, the build and the release run on
+  that version only. Older versions are used for one thing: testing that areacodes still runs
+  on them. `engines` in `package.json` says which versions those are. From the day a newer LTS
+  version exists than the one `.nvmrc` names, every pull request fails until areacodes is moved
+  to it. `.github/workflows/ci.yml` says how.
+- The source is TypeScript, in `src`. `npm run build` compiles it into `dist`, which is what the
+  package publishes. `dist` is not in git. `src/data.ts` is written by `npm run update` and is
+  not edited by hand: see [Data update](#data-update).
+- The update is in `update`, and the scripts in `bin`, `lint` and `.github/scripts` are
+  TypeScript too. Node.js runs them as they are, with no build before them. The scripts in
+  `.github/scripts` do what [Releases](#releases) describes.
+- The published package has no dependencies, and stays that way.
+- Run `npm run lint`, `npm run typecheck` and `npm test` before you open the pull request. A
+  commit runs them too. The pull request runs them again on Node.js 26, and runs the tests on
+  each older version Node.js still supports, on Linux. Neither the operating system nor the
+  processor can change what areacodes does, so the tests run on Linux x64 only; the comment
+  at the top of `.github/workflows/ci.yml` says why.
+- Add tests with your change. `npm test` fails when coverage is below 100% of lines, branches,
+  functions and statements. The tests never reach the network: every source of the update is a
+  mock. Where the tests are:
+  - `test/unit`: the library.
+  - `test/update`: the update, with mocks for every source.
+  - `test/lint`: the lint rules of our own, and the check of the folder `site`.
+  - `test/release`: the scripts of the release.
+  - `test/bin`: the scripts in `bin`.
+  - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
+    builds the package and checks them, once loaded with `require` and once with `import`.
+    `test/consumer/misuse` holds wrong uses of the package, each line marked
+    `// does not compile:` and why. `lint/must-not-compile.mts` fails unless the compiler
+    refuses each marked line and no other.
+  - `test/real`: the real runs. The pull request packs the package as it is published,
+    checks that it holds exactly the files `files` in `package.json` allows and every file
+    `package.json` names, installs it as a user gets it, and loads it with `require` and
+    with `import` on each supported version of Node.js. It also runs each example of the
+    home page with that package: `test/real/examples.mts`.
+- The home page at https://bluerival.com/oss/areacodes is made from the folder `site`. The
+  website reads it from `main` every day. Its format is described in `docs/oss-project-page.md`
+  of the repository BlueRival/website. `lint/site.mts` checks the folder against each rule of
+  that format that the folder alone can break, so `npm test` fails on a folder the website
+  would refuse. Each `javascript` code block in `site/pages/overview/examples` is a program,
+  and its lines that start with `// ` are what it prints. A pull request fails when a program
+  prints anything else.
+- `npm run metrics` measures the health of the project and prints each value next to the one
+  in `metrics.json`:
+  - line and branch coverage, the test count and the run time of the tests;
+  - the size of the package, against its ceiling, and of its compiled code without the data
+    (`dist/data.js`);
+  - the time of each hot path, from `npm run bench`: `lookup` of a phone number, `find`
+    with a query, and `nearest` to a point;
+  - lint diagnostics and open vulnerabilities (`npm audit`);
+  - the OpenSSF Scorecard score and the OpenSSF Best Practices percentage (0 until the
+    project is registered);
+  - the minutes from the merge of the latest release into `main` to that version being on
+    npm.
+
+  It fails when coverage, the Scorecard score or the Best Practices percentage is lower,
+  when there are more lint diagnostics or vulnerabilities, when a hot path is more than 25%
+  slower than in the latest release, or when the package is larger than its ceiling. The
+  time of a hot path depends on the machine, so `npm run metrics` downloads the latest
+  release from npm and runs the benchmark on the build and on the release in turns, three
+  times each, on the same machine, and keeps the fastest run of each. The recorded times
+  are records only. The size of the package may grow with features, fixes and the weekly
+  data, up to the ceiling: 125% of the median size of the comparable packages that
+  `metrics.json` names, each with why it compares. Sizes are npm's unpacked size. The list is
+  checked again at each major release and when areacodes adds a feature those packages
+  lack. The run time of the tests and the release time are reported only. When a value
+  changed, run `npm run metrics -- --update` and commit `metrics.json`; a pull request that
+  records a worse value says why. The pull request runs it on Node.js 26.
+
+- A change that adds or changes a promise of the README adds or changes its line in
+  `test/FEATURES.md`, with the test that checks it.
+- `npm run bench` measures the speed of the library on your machine.
+- Code style and patterns must conform to `.oxlintrc.json` and to Prettier. The lint covers
+  every JavaScript and TypeScript file, and limits how long, how branched and how hard to
+  follow a function in `src`, `update`, `lint`, `bin` and `.github/scripts` may be. The lint
+  rules of our own are in `lint/rules.mts`. `npm run lint` builds the package first.
+- No `any`, no `unknown`, no type assertion, no `!` after a value, and no function that calls
+  itself. `npm run lint` fails on each of them.
+- No comment that switches a lint rule or the type check off for the code next to it, such as
+  `// oxlint-disable-next-line` or `// @ts-ignore`. `npm run lint` fails on each of them. A rule
+  changes only in `.oxlintrc.json` or `tsconfig.json`.
+
+## Data update
+
+The sources of the data are listed in [Data](README.md#data) in the README.
+
+Every week a GitHub workflow runs the update. When the data changed, it opens a pull request
+with the summary of the change, and merging that pull request publishes a new revision. Like
+every pull request, it merges only once an admin approves it (see [Releases](#releases)). An update that
+removes no area code and changes at most 10% of the records is safe, and opens ready for that
+approval.
+
+Any other update opens as a draft. A maintainer compares the summary with the sources, and
+marks the pull request ready when the change is right; it then waits for an admin's approval
+like any other. When the change is wrong, the fix goes into `update/` with a test, and the next
+run builds the data again.
+
+An update stops when a source does not answer, or when it finds a value it does not know, for
+example a new column or a new type of code. It then opens no pull request, and the failed run
+of the Update workflow names what it did not know. The fix goes into `update/` with a test in
+`test/update`, and the update runs again by hand: Actions, Update, Run workflow, or
+`gh workflow run update.yml`. The addresses of the sources and the share of records a safe update may change are in `update/config.json`.
 
 ## Releases
 
@@ -92,6 +196,6 @@ has it, with its build provenance signed through Sigstore: which workflow built 
 A pull request from Dependabot needs no scope line and no change log. It counts as a revision, and its one change log
 item is `Internal:` followed by its title. Like every pull request, it waits for an admin's approval.
 
-The weekly data update (see "Data" in README.md) opens its pull request with `change_scope: revision` and one change log item.
+The weekly data update (see [Data update](#data-update)) opens its pull request with `change_scope: revision` and one change log item.
 Like every pull request, it waits for an admin's approval. An update that the limits of `update/config.json` do not
 allow opens as a draft.
