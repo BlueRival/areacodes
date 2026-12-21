@@ -1,3 +1,7 @@
+## 1.0.29 - 2026-12-21
+
+- Internal: Bump oxlint-tsgolint from 7.0.2009 to 7.1.2000
+
 ## 1.0.28 - 2026-12-21
 
 - Internal: Bump typescript from 7.0.2 to 7.1.2
