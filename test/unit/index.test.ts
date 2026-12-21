@@ -60,6 +60,14 @@ describe('the package', () => {
     );
   });
 
+  it('names its error InvalidInputError, with a message that says what was wrong', async () => {
+    await expect(lookup('303-555')).rejects.toMatchObject({
+      name: 'InvalidInputError',
+      message:
+        'Not a phone number of the North American Numbering Plan: "303-555"',
+    });
+  });
+
   it('hands out records that cannot be changed', async () => {
     const record = await get('303');
     expect(Object.isFrozen(record)).toBe(true);

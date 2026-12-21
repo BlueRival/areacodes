@@ -26,12 +26,12 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
 
 ## Read before the work
 
-| Read                             | When                                                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| README.md, "Contribute"          | Changing code, tests, lint rules, the build, or the Node.js versions.                                    |
-| CONTRIBUTING.md, "Releases"      | Opening or merging a pull request, or when a release or a check fails.                                   |
-| README.md, "Data", and `update/` | Changing the update, its sources, or `update/config.json`, or reviewing an update that waits as a draft. |
-| `test/FEATURES.md`               | Adding or changing anything the README promises: each promise names its test.                            |
-| `.github/workflows/<name>.yml`   | Changing a workflow: the comment at its top says what it does and why.                                   |
-| SECURITY.md                      | Handling a report of a vulnerability.                                                                    |
-| `.agents/index.md`               | Adding a feature, fixing a bug or the data, adding or dropping a Node.js line, or releasing.             |
+| Read                                          | When                                                                                                     |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| CONTRIBUTING.md, "Build and test"             | Changing code, tests, lint rules, the build, or the Node.js versions.                                    |
+| CONTRIBUTING.md, "Releases"                   | Opening or merging a pull request, or when a release or a check fails.                                   |
+| CONTRIBUTING.md, "Data update", and `update/` | Changing the update, its sources, or `update/config.json`, or reviewing an update that waits as a draft. |
+| `test/FEATURES.md`                            | Adding or changing anything the README promises: each promise names its test.                            |
+| `.github/workflows/<name>.yml`                | Changing a workflow: the comment at its top says what it does and why.                                   |
+| SECURITY.md                                   | Handling a report of a vulnerability.                                                                    |
+| `.agents/index.md`                            | Adding a feature, fixing a bug or the data, adding or dropping a Node.js line, or releasing.             |

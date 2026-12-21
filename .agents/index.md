@@ -1,7 +1,7 @@
 # Procedures
 
 Each file is one procedure for developing or maintaining areacodes. The rules they follow are in
-`AGENTS.md` and in the README sections they name.
+`AGENTS.md` and in the sections of README.md and CONTRIBUTING.md they name.
 
 | Read                 | When                                                            |
 | -------------------- | --------------------------------------------------------------- |

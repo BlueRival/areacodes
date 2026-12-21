@@ -1,7 +1,7 @@
 # Fix the data
 
 `src/data.ts` is never edited by hand. The data changes only through `npm run update`, so a fix
-is a fix of the update in `update/`. README.md, "Data", says how the update works.
+is a fix of the update in `update/`. CONTRIBUTING.md, "Data update", says how the update works.
 
 1. Open a GitHub issue with the area code, what areacodes returns, and the published source that
    shows the right value. Make a branch named `<issue>-<short name>` from `main`.
