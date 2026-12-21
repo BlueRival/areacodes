@@ -1,13 +1,15 @@
 // Measures the health of the project, prints each metric next to the value recorded in
 // metrics.json, and fails when one is worse than recorded: coverage, the Scorecard score or
-// the Best Practices percentage lower; the size of the code, lint diagnostics or open
-// vulnerabilities higher; or a hot path more than twice as slow.
+// the Best Practices percentage lower; lint diagnostics or open vulnerabilities higher; or a
+// hot path more than twice as slow. The size of the package has a ceiling instead (L7 of the
+// BlueRival open-source standard): it may grow with features and fixes, and fails only above
+// 125% of the median size of the comparable packages that metrics.json names. Compare again,
+// and edit that list, at each major release and when areacodes adds a feature they lack.
 // The test count is recorded with the coverage, so a change in either shows in the same
-// diff. The size of the whole package depends on the data, which the weekly update changes,
-// so only the compiled code without the data is held. The time of a hot path depends on the
-// machine, so it fails only beyond twice the recorded time, and a change of it alone is not
-// worth recording. The run time of the tests and the release time are reported and fail
-// nothing. With --update the measured values are written to the file.
+// diff. The time of a hot path depends on the machine, so it fails only beyond twice the
+// recorded time, and a change of it alone is not worth recording. The run time of the tests
+// and the release time are reported and fail nothing. With --update the measured values are
+// written to the file, with the ceiling of the comparable packages.
 // The Scorecard score, the Best Practices percentage and the release time come from the
 // network, so only this command reads them; test/bin/metrics.test.mts runs the comparison
 // and the readers of each source on made-up output.
@@ -48,11 +50,7 @@ const MAY_NOT_FALL: readonly Name[] = [
   'scorecardScore',
   'bestPracticesPercent',
 ];
-const MAY_NOT_RISE: readonly Name[] = [
-  'codeBytes',
-  'lintDiagnostics',
-  'vulnerabilities',
-];
+const MAY_NOT_RISE: readonly Name[] = ['lintDiagnostics', 'vulnerabilities'];
 // The hot paths: each may take up to SLOWER_ALLOWED times its recorded time, which covers
 // the difference between one machine and the next, and fails beyond it.
 const HOT_PATHS: readonly Name[] = [
@@ -71,11 +69,52 @@ interface Comparison {
   readonly changed: readonly Name[];
 }
 
+// A package that does the same job as areacodes, with a similar set of features, and its
+// size as npm reports it: dist.unpackedSize.
+const Comparable = z.strictObject({
+  name: z.string(),
+  why: z.string(),
+  unpackedBytes: z.number(),
+});
+type Comparable = z.infer<typeof Comparable>;
+const Size = z.strictObject({
+  comparablePackages: z.array(Comparable).min(2).max(5),
+  ceilingBytes: z.number(),
+});
+type Size = z.infer<typeof Size>;
+const MetricsFile = Metrics.unwrap().extend({ size: Size });
+
+/** The metrics recorded in metrics.json, and the comparable packages that set the size ceiling. */
+export function readMetricsFile(text: string): {
+  readonly metrics: Metrics;
+  readonly size: Size;
+} {
+  const { size, ...metrics } = MetricsFile.parse(JSON.parse(text));
+  return { metrics, size };
+}
+
+/** 125% of the median size of the comparable packages, in whole bytes. */
+export function sizeCeiling(comparables: readonly Comparable[]): number {
+  const sizes = comparables
+    .map(comparable => comparable.unpackedBytes)
+    .toSorted((a, b) => a - b);
+  const upper = Math.floor(sizes.length / 2);
+  const lower = sizes.length % 2 === 0 ? upper - 1 : upper;
+  const middle = sizes.slice(lower, upper + 1);
+  const median = middle.reduce((sum, bytes) => sum + bytes, 0) / middle.length;
+  return Math.floor(median * 1.25);
+}
+
 /** Which measured metrics differ from the recorded ones, and which of them fail. */
-export function compare(recorded: Metrics, measured: Metrics): Comparison {
+export function compare(
+  ceilingBytes: number,
+  recorded: Metrics,
+  measured: Metrics,
+): Comparison {
   return {
     worse: Name.options.filter(
       name =>
+        (name === 'packageBytes' && measured[name] > ceilingBytes) ||
         (MAY_NOT_FALL.includes(name) && measured[name] < recorded[name]) ||
         (MAY_NOT_RISE.includes(name) && measured[name] > recorded[name]) ||
         (HOT_PATHS.includes(name) &&
@@ -326,17 +365,23 @@ async function measure(): Promise<Metrics> {
 
 // Prints each metric with its recorded value. Returns the exit code: 0 when none fails.
 async function main(update: boolean): Promise<number> {
-  const recorded = Metrics.parse(JSON.parse(readFileSync(metricsFile, 'utf8')));
+  const { metrics: recorded, size } = readMetricsFile(
+    readFileSync(metricsFile, 'utf8'),
+  );
+  const ceilingBytes = sizeCeiling(size.comparablePackages);
   const measured = await measure();
-  const { worse, changed } = compare(recorded, measured);
+  const { worse, changed } = compare(ceilingBytes, recorded, measured);
   for (const name of Name.options) {
     const verdict = worse.includes(name) ? ' WORSE, which fails' : '';
+    const limit =
+      name === 'packageBytes' ? `, ceiling ${String(ceilingBytes)}` : '';
     console.log(
-      `${name}: ${String(measured[name])} (recorded ${String(recorded[name])})${verdict}`,
+      `${name}: ${String(measured[name])} (recorded ${String(recorded[name])}${limit})${verdict}`,
     );
   }
   if (update) {
-    writeFileSync(metricsFile, `${JSON.stringify(measured, null, 2)}\n`);
+    const file = { ...measured, size: { ...size, ceilingBytes } };
+    writeFileSync(metricsFile, `${JSON.stringify(file, null, 2)}\n`);
   } else if (changed.length > 0) {
     console.log(
       'To record the new values: npm run metrics -- --update, and commit metrics.json.',

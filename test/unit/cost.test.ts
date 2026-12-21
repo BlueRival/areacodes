@@ -3,7 +3,7 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import * as geo from '../../src/geo';
-import { AREA_CODES } from '../../src/data';
+import { AREA_CODES } from '../../src/records';
 import { buildIndex, nearest } from '../../src/search';
 
 vi.mock(import('../../src/geo.js'), async importOriginal => {

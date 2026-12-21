@@ -3,5 +3,7 @@
   // areacodes by its name, once with require (.cts) and once with import (.mts).
   // Needs `npm run build` first.
   "extends": "../../tsconfig.json",
-  "include": ["./*.cts", "./*.mts"]
+  "include": ["./*.cts", "./*.mts"],
+  // The main config leaves this folder out; this one checks it.
+  "exclude": []
 }

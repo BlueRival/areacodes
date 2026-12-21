@@ -208,7 +208,8 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
-  - the size of the package, and of its compiled code without the data (`dist/data.js`);
+  - the size of the package, against its ceiling, and of its compiled code without the data
+    (`dist/data.js`);
   - the time of each hot path, from `npm run bench`: `lookup` of a phone number, `find`
     with a query, and `nearest` to a point;
   - lint diagnostics and open vulnerabilities (`npm audit`);
@@ -218,13 +219,16 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
     npm.
 
   It fails when coverage, the Scorecard score or the Best Practices percentage is lower,
-  when the compiled code without the data is larger, when there are more lint diagnostics or
-  vulnerabilities, or when a hot path takes more than twice its recorded time. The margin
-  covers the difference between machines; the recorded times are those of the pull
-  request's run. The whole package grows with the data, which the weekly update changes, so
-  its size is reported only, like the run time of the tests and the release time. When a
-  value changed, run `npm run metrics -- --update` and commit `metrics.json`; a pull request
-  that records a worse value says why. The pull request runs it on Node.js 26.
+  when there are more lint diagnostics or vulnerabilities, when a hot path takes more than
+  twice its recorded time, or when the package is larger than its ceiling. The margin of
+  the hot paths covers the difference between machines; the recorded times are those of the
+  pull request's run. The size of the package may grow with features, fixes and the weekly
+  data, up to the ceiling: 125% of the median size of the comparable packages that
+  `metrics.json` names, each with why it compares. Sizes are npm's unpacked size. The list is
+  checked again at each major release and when areacodes adds a feature those packages
+  lack. The run time of the tests and the release time are reported only. When a value
+  changed, run `npm run metrics -- --update` and commit `metrics.json`; a pull request that
+  records a worse value says why. The pull request runs it on Node.js 26.
 
 - A change that adds or changes a promise of this README adds or changes its line in
   `test/FEATURES.md`, with the test that checks it.

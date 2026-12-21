@@ -7,7 +7,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
-import { AREA_CODES } from '../dist/data.js';
+import { AREA_CODES } from '../dist/records.js';
 import { parseConfig } from '../update/config.mts';
 import { renderAreaCodes } from '../update/render.mts';
 import { runUpdate } from '../update/run.mts';

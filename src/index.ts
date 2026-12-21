@@ -1,7 +1,7 @@
 // The package: the area codes of the North American Numbering Plan, held in memory and
 // indexed once. Every function returns a promise.
 
-import { AREA_CODES } from './data';
+import { AREA_CODES } from './records';
 import { areaCodeOf } from './phone';
 import * as search from './search';
 import type {
