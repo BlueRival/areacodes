@@ -1,0 +1,17 @@
+{
+  // Checks the types of the built package with the oldest TypeScript version the README names,
+  // as a strict user project sees them: no skipLibCheck, so the package's own type files are
+  // checked too. Needs `npm run build` first.
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "es2022",
+    "lib": ["es2022"],
+    "module": "node16",
+    "types": [],
+    "strict": true,
+    "exactOptionalPropertyTypes": true,
+    "noUncheckedIndexedAccess": true,
+    "skipLibCheck": false
+  },
+  "include": ["./use.cts", "./use.mts"]
+}

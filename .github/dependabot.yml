@@ -8,6 +8,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # typescript-oldest is TypeScript at the oldest version the README names. npm run
+    # typecheck:package checks the types with it, so it moves only when the README does.
+    ignore:
+      - dependency-name: typescript-oldest
   # "/" covers the workflows in .github/workflows.
   - package-ecosystem: github-actions
     directory: /

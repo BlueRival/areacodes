@@ -33,7 +33,7 @@ number is from, or which area codes serve a place.
 npm install areacodes
 ```
 
-areacodes runs on Node.js 22.18.0 and newer.
+areacodes runs on Node.js 22.18.0 and newer. Its types need TypeScript 4.7 or newer.
 
 ## Quick start
 

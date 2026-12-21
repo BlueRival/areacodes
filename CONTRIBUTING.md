@@ -40,7 +40,9 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - `test/release`: the scripts of the release.
   - `test/bin`: the scripts in `bin`.
   - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
-    builds the package and checks them, once loaded with `require` and once with `import`.
+    builds the package and checks them, once loaded with `require` and once with `import`. It
+    checks them again with no `skipLibCheck`, with the current TypeScript and with the oldest
+    version the README names, which `typescript-oldest` in `package.json` pins.
     `test/consumer/misuse` holds wrong uses of the package, each line marked
     `// does not compile:` and why. `lint/must-not-compile.mts` fails unless the compiler
     refuses each marked line and no other.
