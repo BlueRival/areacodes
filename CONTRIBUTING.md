@@ -48,7 +48,8 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
     checks that it holds exactly the files `files` in `package.json` allows and every file
     `package.json` names, installs it as a user gets it, and loads it with `require` and
     with `import` on each supported version of Node.js. It also runs each example of the
-    home page with that package: `test/real/examples.mts`.
+    home page with that package: `test/real/examples.mts`. `npm run test:real` does the same
+    on your machine, on your version of Node.js. Both run `test/real/run-package.sh`.
 - The home page at https://bluerival.com/oss/areacodes is made from the folder `site`. The
   website reads it from `main` every day. Its format is described in `docs/oss-project-page.md`
   of the repository BlueRival/website. `lint/site.mts` checks the folder against each rule of

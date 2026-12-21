@@ -1,4 +1,4 @@
-// A real run of the packed package, loaded with import. real.yml copies this file into
+// A real run of the packed package, loaded with import. run-package.sh copies this file into
 // .real, next to node_modules/areacodes, and runs it on each version of Node.js.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
