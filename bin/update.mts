@@ -1,4 +1,5 @@
-// Updates src/data.ts from the sources that update/config.json names. Run it with
+// Updates src/data.ts, and the map and the counts of the web page, from the sources that
+// update/config.json names. Run it with
 // `npm run update -- [report.json]`, which builds first: the current records are read from the
 // built package. The report holds the summary for the pull request and whether the update may
 // merge with no person reviewing it.
@@ -11,6 +12,7 @@ import { AREA_CODES } from '../dist/records.js';
 import { parseConfig } from '../update/config.mts';
 import { renderAreaCodes } from '../update/render.mts';
 import { runUpdate } from '../update/run.mts';
+import { writePage } from './page-files.mts';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dataFile = join(root, 'src', 'data.ts');
@@ -25,6 +27,7 @@ writeFileSync(
   dataFile,
   await format(renderAreaCodes(records), { ...options, filepath: dataFile }),
 );
+writePage(root, records);
 if (reportFile !== undefined) {
   writeFileSync(
     reportFile,

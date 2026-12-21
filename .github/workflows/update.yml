@@ -1,6 +1,7 @@
 name: Update
 
-# Once a week the area code data is built again from its sources (npm run update). When it
+# Once a week the area code data is built again from its sources (npm run update), and with it
+# the map and the counts of the web page. When it
 # changed, the release bot opens a pull request with the summary of the change, its change
 # log entry and change_scope: revision. Like every pull request, it merges, and releases a
 # new revision, only once an admin approves it (release-queue.yml). See "Data update" in CONTRIBUTING.md.
@@ -93,7 +94,8 @@ jobs:
           git config user.name "$BOT_NAME"
           git config user.email "$bot_id+$BOT_NAME@users.noreply.github.com"
           git switch -c "$BRANCH"
-          git commit -m "#14 Update the area code data from its sources" -- src/data.ts
+          git commit -m "#14 Update the area code data from its sources" -- src/data.ts \
+            site/pages/overview/overview.md site/pages/overview/public/map.svg
           git push --force origin "HEAD:refs/heads/$BRANCH"
           if [ -z "$open" ]; then
             set --

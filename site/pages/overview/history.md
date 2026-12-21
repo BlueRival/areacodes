@@ -1,3 +1,7 @@
+## 1.0.40 - 2026-12-21
+
+- The map on the web page shows every area code that has a place: also Alaska, Hawaii, Canada, Bermuda, the Caribbean and the islands of the Pacific.
+
 ## 1.0.39 - 2026-12-21
 
 - Internal: the release queue runs again a check that failed before the pull request was admitted again, instead of dropping it.
