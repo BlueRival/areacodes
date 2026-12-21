@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.28 - 2026-12-21
+
+- Internal: Bump typescript from 7.0.2 to 7.1.2
+
 ## 1.0.27 - 2026-12-21
 
 - Internal: the release queue waits for GitHub to show its own commit before it calls the branch moved.
