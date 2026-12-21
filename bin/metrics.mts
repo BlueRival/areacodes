@@ -174,8 +174,10 @@ const Bench = z.strictObject({
   nearest: z.number(),
 });
 const PackedRelease = z.tuple([z.object({ filename: z.string() })]);
-// How many times the build and the release each run the benchmark, in turns.
-const BENCH_PAIRS = 3;
+// How many times the build and the release each run the benchmark, in turns. A run of lookup
+// on a busy machine can be twice as slow as the next run of the same code; with 9 turns, the
+// fastest of the build passes the fastest of the release by a quarter about once in 100 checks.
+const BENCH_PAIRS = 9;
 const Lint = z.object({ diagnostics: z.array(z.object({})) });
 const Audit = z.object({
   metadata: z.object({ vulnerabilities: z.object({ total: z.number() }) }),
@@ -301,7 +303,8 @@ function measurePackage(): Sizes {
 }
 
 // The latest release, unpacked under .release with a copy of the benchmark, whose import of
-// ../dist/index.js then reads the release. Returns the path of that copy.
+// ../dist/index.js then reads the release, and of bin/rounds.mts, which it imports. Returns the
+// path of that copy.
 function unpackRelease(): string {
   const base = resolve(root);
   const folder = join(base, '.release');
@@ -324,6 +327,10 @@ function unpackRelease(): string {
   const bench = join(folder, 'package', 'bin', 'bench.mts');
   mkdirSync(dirname(bench));
   copyFileSync(join(root, 'bin', 'bench.mts'), bench);
+  copyFileSync(
+    join(root, 'bin', 'rounds.mts'),
+    join(dirname(bench), 'rounds.mts'),
+  );
   return bench;
 }
 
