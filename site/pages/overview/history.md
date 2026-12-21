@@ -1,3 +1,7 @@
+## 1.0.39 - 2026-12-21
+
+- Internal: the release queue runs again a check that failed before the pull request was admitted again, instead of dropping it.
+
 ## 1.0.38 - 2026-12-21
 
 - `import` loads its own entry: each function, `InvalidInputError` and the types by name, and a default with the same functions. `import` and `require` share one copy of the package.
