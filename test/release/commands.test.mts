@@ -7,8 +7,8 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'vitest';
-import { git, type GitEnvironment } from '../../.github/scripts/git.mts';
-import { commitAll, makeRepo, removeRepo, write } from './repo.mts';
+import { type GitEnvironment } from '../../.github/scripts/git.mts';
+import { makeRepo, removeRepo } from './repo.mts';
 
 const SCRIPTS = fileURLToPath(
   new URL('../../.github/scripts/', import.meta.url),
@@ -36,14 +36,6 @@ function run(script: string, args: readonly string[], place: Place): Ran {
     encoding: 'utf8',
   });
   return { status: ran.status, stdout: ran.stdout, stderr: ran.stderr };
-}
-
-// The text of a package.json with this version and these runtime dependencies.
-function packageWith(
-  version: string,
-  dependencies: Readonly<Record<string, string>>,
-): string {
-  return `${JSON.stringify({ name: 'sample', version, dependencies })}\n`;
 }
 
 // A script that does not read a repository runs here.
@@ -99,6 +91,54 @@ describe('a release script that reads no repository, run as a command', () => {
     assert.equal(ran.status, 1);
     assert.equal(ran.stdout, '');
     assert.match(ran.stderr, /^JOBS is not a list of jobs:\n /u);
+  });
+
+  it('admission prints the admin who approved the head commit', () => {
+    const head = 'a'.repeat(40);
+    const ran = run('admission.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        HEAD: head,
+        BOT_NAME: 'bluerival-release-bot[bot]',
+        APPROVALS: JSON.stringify([
+          { login: 'wes', role: 'write', commit: head },
+          { login: 'ada', role: 'admin', commit: head },
+        ]),
+      },
+    });
+
+    assert.deepEqual(ran, { status: 0, stdout: 'ada\n', stderr: '' });
+  });
+
+  it('admission prints nothing when only the write role approved', () => {
+    const head = 'a'.repeat(40);
+    const ran = run('admission.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        HEAD: head,
+        BOT_NAME: 'bluerival-release-bot[bot]',
+        APPROVALS: JSON.stringify([
+          { login: 'wes', role: 'write', commit: head },
+        ]),
+      },
+    });
+
+    assert.deepEqual(ran, { status: 0, stdout: '', stderr: '' });
+  });
+
+  it('admission fails, and says why, when APPROVALS is not a list of approvals', () => {
+    const ran = run('admission.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        HEAD: 'a'.repeat(40),
+        BOT_NAME: 'bluerival-release-bot[bot]',
+        APPROVALS: '{"login":"ada"}',
+      },
+    });
+
+    assert.equal(ran.status, 1);
+    assert.equal(ran.stdout, '');
+    assert.match(ran.stderr, /^APPROVALS is not a list of approvals:\n /u);
   });
 
   it('publish-tag prints latest for a version above the latest on npm', () => {
@@ -244,37 +284,7 @@ describe('a release script that reads no repository, run as a command', () => {
       status: 1,
       stdout: '',
       stderr:
-        'set-version: usage: set-version.mts [--check] <revision|minor|major>\n',
-    });
-  });
-
-  it('major-runtime-updates fails when the target branch is set and empty', () => {
-    const ran = run('major-runtime-updates.mts', [], {
-      cwd: ANYWHERE,
-      environment: { BASE_REF: '' },
-    });
-
-    assert.deepEqual(ran, {
-      status: 1,
-      stdout: '',
-      stderr:
-        'major-runtime-updates: BASE_REF is not valid. Name the target branch as ' +
-        'this clone knows it, or leave BASE_REF out for origin/main.\n',
-    });
-  });
-
-  it('rebuild-open-pull-requests fails, and says how it is used, without a target branch', () => {
-    const ran = run('rebuild-open-pull-requests.mts', ['owner/repo'], {
-      cwd: ANYWHERE,
-      environment: {},
-    });
-
-    assert.deepEqual(ran, {
-      status: 1,
-      stdout: '',
-      stderr:
-        'rebuild-open-pull-requests: usage: ' +
-        'rebuild-open-pull-requests.mts <owner/repo> <target branch>\n',
+        'set-version: usage: set-version.mts [--preview] <revision|minor|major>\n',
     });
   });
 
@@ -337,12 +347,10 @@ describe('a release script that reads a repository, run as a command', () => {
     removeRepo(repo);
   });
 
-  it('set-version --check prints the version the branch holds', () => {
-    write(repo, 'package.json', packageWith('1.3.0', {}));
-
-    const ran = run('set-version.mts', ['--check', 'minor'], {
+  it('set-version --preview prints the version a merge now would get', () => {
+    const ran = run('set-version.mts', ['--preview', 'minor'], {
       cwd: repo,
-      environment: { BASE_REF: 'main' },
+      environment: { BASE_REF: 'main', BODY: '## Change log\n- Fixed: a.' },
     });
 
     assert.deepEqual(ran, {
@@ -350,28 +358,5 @@ describe('a release script that reads a repository, run as a command', () => {
       stdout: 'version: 1.3.0\n',
       stderr: '',
     });
-  });
-
-  it('major-runtime-updates prints the dependency whose major version the branch changes', () => {
-    write(
-      repo,
-      'package.json',
-      packageWith('1.2.3', { left: '1.0.0', right: '2.0.0' }),
-    );
-    commitAll(repo, 'Add dependencies');
-    git(repo, ['checkout', '-q', '-b', 'change']);
-    write(
-      repo,
-      'package.json',
-      packageWith('1.2.3', { left: '2.0.0', right: '2.1.0' }),
-    );
-    commitAll(repo, 'Update dependencies');
-
-    const ran = run('major-runtime-updates.mts', [], {
-      cwd: repo,
-      environment: { BASE_REF: 'main' },
-    });
-
-    assert.deepEqual(ran, { status: 0, stdout: 'left\n', stderr: '' });
   });
 });

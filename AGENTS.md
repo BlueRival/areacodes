@@ -18,8 +18,10 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
 - `src/data.ts` is written only by `npm run update`, never by hand.
 - One GitHub issue per piece of work. The branch is named `<issue>-<short name>`, and commit messages start with the
   issue number, for example `#9 ...`.
-- Every pull request has exactly one `change_scope:` line (`revision`, `minor` or `major`). Never set the version in
-  `package.json` by hand: the release bot sets it.
+- Every pull request has exactly one `change_scope:` line (`revision`, `minor` or `major`) and a `## Change log`
+  section. Never set the version in `package.json` or write `CHANGELOG.md` by hand: the release queue does both.
+- Only an organization admin's approval puts a pull request in the release queue. An agent may review and comment,
+  never approve.
 - Text that users read (README, messages, errors) is plain and direct, in plain ASCII.
 
 ## Read before the work

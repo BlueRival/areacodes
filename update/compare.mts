@@ -1,7 +1,7 @@
 // Compares the records an update built with those it replaces, and decides whether the update
-// may merge without a person: it may when it removes no area code and changes at most a set
-// share of the records. A removed code breaks the callers that look it up, and a large change
-// most likely means a source changed its form, so both wait for a person to review.
+// is safe: it is when it removes no area code and changes at most a set share of the records.
+// A removed code breaks the callers that look it up, and a large change most likely means a
+// source changed its form, so both open as a draft, to be checked closely.
 
 import { isDeepStrictEqual } from 'node:util';
 import type { AreaCode } from '../src/types.ts';
@@ -10,7 +10,7 @@ export interface Comparison {
   readonly added: readonly string[];
   readonly removed: readonly string[];
   readonly changed: readonly string[];
-  /** True when the update may merge without a person. */
+  /** True when the update is safe: it opens ready for review, not as a draft. */
   readonly safe: boolean;
   /** The comparison as text, for the description of the pull request. */
   readonly summary: string;
@@ -28,17 +28,17 @@ function verdict(
   maxShare: number,
 ): string {
   if (removed.length === 0 && share <= maxShare) {
-    return `This update merges by itself: it removes no area code and changes ${percent(share)} of the records.`;
+    return `This update is safe: it removes no area code and changes ${percent(share)} of the records. It waits for an admin to approve it.`;
   }
   const reasons = [
     ...(removed.length > 0 ? ['it removes area codes'] : []),
     ...(share > maxShare
       ? [
-          `it changes ${percent(share)} of the records, over the ${percent(maxShare)} that merges by itself`,
+          `it changes ${percent(share)} of the records, over the ${percent(maxShare)} a safe update may change`,
         ]
       : []),
   ];
-  return `This update waits for a person: ${reasons.join(', and ')}.`;
+  return `This update opens as a draft, to be checked closely: ${reasons.join(', and ')}.`;
 }
 
 const codesOf = (
@@ -46,7 +46,7 @@ const codesOf = (
   test: (record: AreaCode) => boolean,
 ): readonly string[] => records.filter(test).map(record => record.areaCode);
 
-/** What changes from before to after. maxShare is the share of changed records, 0 to 1, that may merge without a person. */
+/** What changes from before to after. maxShare is the share of changed records, 0 to 1, that a safe update may change. */
 export function compareAreaCodes(
   before: readonly AreaCode[],
   after: readonly AreaCode[],
