@@ -1,3 +1,7 @@
+## 1.0.30 - 2026-12-21
+
+- Internal: the speed check compares the build with the latest release on the same machine, so a slow CI runner no longer fails it.
+
 ## 1.0.29 - 2026-12-21
 
 - Internal: Bump oxlint-tsgolint from 7.0.2009 to 7.1.2000
