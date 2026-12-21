@@ -1,6 +1,6 @@
 {
   "name": "areacodes",
-  "version": "1.0.35",
+  "version": "1.0.36",
   "description": "The area codes of the North American Numbering Plan, in memory: look up a phone number, find codes by place, sort them by distance from a point, or take the whole dataset. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [
@@ -72,6 +72,7 @@
     "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json && node lint/must-not-compile.mts",
     "test-watch": "vitest",
     "test": "vitest run --coverage",
+    "test:real": "rm -rf .real areacodes-*.tgz && npm pack --silent && sh test/real/run-package.sh areacodes-*.tgz",
     "prepack": "npm run build",
     "prepare": "husky",
     "bench": "npm run build && node bin/bench.mts",

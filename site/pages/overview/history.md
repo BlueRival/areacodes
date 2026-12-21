@@ -1,3 +1,7 @@
+## 1.0.36 - 2026-12-21
+
+- `npm run test:real` runs the real runs of the packed package on your machine.
+
 ## 1.0.35 - 2026-12-21
 
 - The speed check runs the benchmark 9 times on each side, with samples sized from the warm-up, so a slow run on a busy machine no longer fails a build.
