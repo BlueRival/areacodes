@@ -30,8 +30,8 @@ admin decides what merges into `main`, and the release bot does the merging.
 - The bot merges through a bypass that works only on pull requests: it never pushes to `main`, and it never merges
   past a failing or missing check.
 
-Each GitHub release has the package exactly as npm has it, with its build provenance signed through Sigstore: which
-workflow built it, from which commit. To check that a package was built by the release workflow of this repository:
+Each GitHub release has the entries of its version from `CHANGELOG.md` as its notes, and the package exactly as npm
+has it, with its build provenance signed through Sigstore: which workflow built it, from which commit. To check that a package was built by the release workflow of this repository:
 `gh attestation verify areacodes-<version>.tgz --repo BlueRival/areacodes`.
 
 1. The pull request description has one line that states the scope of the change:
