@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.41 - 2026-12-21
+
+- Internal: the data update accepts the whole numbering plan as the location of a non-geographic code.
+
 ## 1.0.40 - 2026-12-21
 
 - The map on the web page shows every area code that has a place: also Alaska, Hawaii, Canada, Bermuda, the Caribbean and the islands of the Pacific.
