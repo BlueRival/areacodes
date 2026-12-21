@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.42 - 2026-12-21
+
+- Internal: the data update keeps toll-free codes without a country when the source names one.
+
 ## 1.0.41 - 2026-12-21
 
 - Internal: the data update accepts the whole numbering plan as the location of a non-geographic code.
