@@ -177,8 +177,9 @@ has it, with its build provenance signed through Sigstore: which workflow built 
    set `main` requires every check, `Version` among them, which only the queue sets, so nothing reaches `main` outside
    the queue. The rule set `main review` requires a review from a code owner (`.github/CODEOWNERS`); the release bot
    may skip that one rule, on a pull request only, because the admin's approval let the pull request into the queue. A
-   failed check, or a push to the branch, ends the turn; the pull request needs a new approval. The queue runs its own
-   code from `main` only, never code from the pull request. The queue cannot push to a fork, so for a pull request
+   failed check, or a push to the branch, ends the turn; the pull request needs a new approval. A check that failed
+   before that new approval is run again once, and the new result counts. The queue runs its own code from `main`
+   only, never code from the pull request. The queue cannot push to a fork, so for a pull request
    from a fork it pushes the approved commit, with its version commit, to the branch `fork/<number>` of this
    repository, merges a pull request from that branch, and closes the fork's pull request with a link to it.
 6. Merging tags the commit `v<version>`, and the tag publishes the package to npm and creates the GitHub release.

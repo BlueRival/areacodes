@@ -53,6 +53,7 @@ jobs:
     permissions:
       contents: read
       statuses: write # the check "Version"
+      actions: write # runs again the checks that failed before this admission
     # One pull request at a time, in the order they came. A waiting run is never dropped.
     concurrency:
       group: release-queue
@@ -223,6 +224,8 @@ jobs:
           OLD: ${{ steps.pr.outputs.old }}
           FORK: ${{ steps.pr.outputs.fork }}
         run: |
+          # A check that failed before this moment is a result of an earlier admission.
+          since="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           bot_id="$(gh api "/users/$BOT_NAME" --jq .id)"
           export BOT_EMAIL="$bot_id+$BOT_NAME@users.noreply.github.com"
           export BASE_REF="origin/$BASE_BRANCH"
@@ -273,7 +276,10 @@ jobs:
             fi
             echo "number=$PULL_REQUEST" >> "$GITHUB_OUTPUT"
           fi
-          echo "tip=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          {
+            echo "tip=$(git rev-parse HEAD)"
+            echo "since=$since"
+          } >> "$GITHUB_OUTPUT"
       - name: Mark the commit to merge
         if: steps.version.outputs.tip
         env:
@@ -286,7 +292,8 @@ jobs:
       # code owner, which the admin's approval stands in for, and nothing else. The queue
       # holds until this pull request is merged, so the next one counts its version from this
       # release. A failed required check ends the turn; a cancelled one waits, because
-      # rerun.yml may run it again. Right after the push GitHub can still show the old head,
+      # rerun.yml may run it again. A failure from an earlier admission, which GitHub still
+      # shows when the queue had nothing new to push, is run again once. Right after the push GitHub can still show the old head,
       # so another head waits two minutes before it ends the turn as a move.
       - name: Merge when the checks pass
         id: wait
@@ -295,18 +302,22 @@ jobs:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
           PULL_REQUEST: ${{ steps.version.outputs.number }}
           TIP: ${{ steps.version.outputs.tip }}
+          SINCE: ${{ steps.version.outputs.since }}
+          # The release bot may not run a workflow again; the workflow's own token may.
+          RERUN_TOKEN: ${{ github.token }}
           TOOLS: ${{ github.workspace }}/tools/.github/scripts
         run: |
           # merge-rules.mts decides each turn; this loop only acts on what it prints.
           turn=0
+          reran=false
           while true; do
             turn=$((turn + 1))
             now="$(gh pr view "$PULL_REQUEST" --repo "$REPO" --json state,headRefOid)"
             # gh exits with 8 while a check is pending, and fails before the first check
             # reports: both read as no checks yet, which waits.
-            checks="$(gh pr checks "$PULL_REQUEST" --repo "$REPO" --required --json name,bucket 2>/dev/null)" || true
+            checks="$(gh pr checks "$PULL_REQUEST" --repo "$REPO" --required --json name,bucket,startedAt,link 2>/dev/null)" || true
             [ -n "$checks" ] || checks='[]'
-            decision="$(TURN="$turn" NOW="$now" CHECKS="$checks" node "$TOOLS/merge-turn.mts")"
+            decision="$(TURN="$turn" RERAN="$reran" NOW="$now" CHECKS="$checks" node "$TOOLS/merge-turn.mts")"
             echo "$decision"
             case "${decision%%:*}" in
               merged)
@@ -319,6 +330,12 @@ jobs:
               failed)
                 echo "::error::Not merged: ${decision#*: }"
                 exit 1
+                ;;
+              rerun)
+                for run in ${decision#*: }; do
+                  GH_TOKEN="$RERUN_TOKEN" gh run rerun "$run" --failed --repo "$REPO"
+                done
+                reran=true
                 ;;
               merge)
                 gh pr merge "$PULL_REQUEST" --repo "$REPO" --merge --admin --match-head-commit "$TIP" || true

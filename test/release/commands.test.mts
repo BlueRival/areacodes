@@ -103,6 +103,8 @@ describe('a release script that reads no repository, run as a command', () => {
       environment: {
         TIP: tip,
         TURN: '1',
+        SINCE: '2026-12-21T18:00:00Z',
+        RERAN: 'false',
         NOW: JSON.stringify({
           state: 'OPEN',
           headRefOid: '2'.repeat(40),
@@ -125,17 +127,30 @@ describe('a release script that reads no repository, run as a command', () => {
       environment: {
         TIP: tip,
         TURN: '3',
+        SINCE: '2026-12-21T18:00:00Z',
+        RERAN: 'false',
         NOW: JSON.stringify({ state: 'OPEN', headRefOid: tip }),
         CHECKS: JSON.stringify([
-          { name: 'CI', bucket: 'pass' },
-          { name: 'Version', bucket: 'pass' },
+          {
+            name: 'CI',
+            bucket: 'fail',
+            startedAt: '2026-12-21T17:00:00Z',
+            link: 'https://github.com/o/r/actions/runs/111/job/9',
+          },
+          // The status the queue sets itself has no link.
+          {
+            name: 'Version',
+            bucket: 'pass',
+            startedAt: '2026-12-21T18:01:00Z',
+            link: '',
+          },
         ]),
       },
     });
 
     assert.deepEqual(ran, {
       status: 0,
-      stdout: 'merge: every required check passed\n',
+      stdout: 'rerun: 111\n',
       stderr: '',
     });
   });
@@ -146,6 +161,8 @@ describe('a release script that reads no repository, run as a command', () => {
       environment: {
         TIP: 'e'.repeat(40),
         TURN: '1',
+        SINCE: '2026-12-21T18:00:00Z',
+        RERAN: 'false',
         NOW: '{"state":"OPEN","headRefOid":"x"}',
         CHECKS: '[{"name":"CI","bucket":"green"}]',
       },
