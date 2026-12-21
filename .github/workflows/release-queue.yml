@@ -286,7 +286,8 @@ jobs:
       # code owner, which the admin's approval stands in for, and nothing else. The queue
       # holds until this pull request is merged, so the next one counts its version from this
       # release. A failed required check ends the turn; a cancelled one waits, because
-      # rerun.yml may run it again.
+      # rerun.yml may run it again. Right after the push GitHub can still show the old head,
+      # so another head waits two minutes before it ends the turn as a move.
       - name: Merge when the checks pass
         id: wait
         if: steps.version.outputs.tip
@@ -294,39 +295,35 @@ jobs:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
           PULL_REQUEST: ${{ steps.version.outputs.number }}
           TIP: ${{ steps.version.outputs.tip }}
+          TOOLS: ${{ github.workspace }}/tools/.github/scripts
         run: |
+          # merge-rules.mts decides each turn; this loop only acts on what it prints.
+          turn=0
           while true; do
-            now="$(gh pr view "$PULL_REQUEST" --repo "$REPO" --json state,headRefOid --jq '.state + " " + .headRefOid')"
-            case "$now" in
-              "MERGED "*)
-                echo "Merged."
+            turn=$((turn + 1))
+            now="$(gh pr view "$PULL_REQUEST" --repo "$REPO" --json state,headRefOid)"
+            # gh exits with 8 while a check is pending, and fails before the first check
+            # reports: both read as no checks yet, which waits.
+            checks="$(gh pr checks "$PULL_REQUEST" --repo "$REPO" --required --json name,bucket 2>/dev/null)" || true
+            [ -n "$checks" ] || checks='[]'
+            decision="$(TURN="$turn" NOW="$now" CHECKS="$checks" node "$TOOLS/merge-turn.mts")"
+            echo "$decision"
+            case "${decision%%:*}" in
+              merged)
                 echo "merged=true" >> "$GITHUB_OUTPUT"
                 exit 0
                 ;;
-              "CLOSED "*)
-                echo "Closed without a merge."
+              closed | moved)
                 exit 0
                 ;;
+              failed)
+                echo "::error::Not merged: ${decision#*: }"
+                exit 1
+                ;;
+              merge)
+                gh pr merge "$PULL_REQUEST" --repo "$REPO" --merge --admin --match-head-commit "$TIP" || true
+                ;;
             esac
-            if [ "${now#* }" != "$TIP" ]; then
-              echo "The branch moved: it needs a new approval."
-              exit 0
-            fi
-            # gh exits with 8 while a check is pending, and fails before the first check
-            # reports: both wait.
-            checks="$(gh pr checks "$PULL_REQUEST" --repo "$REPO" --required --json name,bucket 2>/dev/null)" || true
-            [ -n "$checks" ] || checks='[]'
-            failed="$(jq -r '[.[] | select(.bucket == "fail") | .name] | join(", ")' <<< "$checks")"
-            if [ -n "$failed" ]; then
-              echo "::error::Not merged: required checks failed: $failed"
-              exit 1
-            fi
-            waiting="$(jq '[.[] | select(.bucket != "pass" and .bucket != "skipping")] | length' <<< "$checks")"
-            # A required check that has not reported yet is not in the list, so GitHub may
-            # still refuse the merge. That waits too.
-            if [ "$waiting" = 0 ] && [ "$checks" != '[]' ]; then
-              gh pr merge "$PULL_REQUEST" --repo "$REPO" --merge --admin --match-head-commit "$TIP" || true
-            fi
             sleep 20
           done
       # The fork's pull request is done: its commits reached main through the queue's own.
