@@ -5,6 +5,9 @@
 
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, it } from 'vitest';
 import { type GitEnvironment } from '../../.github/scripts/git.mts';
@@ -252,6 +255,36 @@ describe('a release script that reads no repository, run as a command', () => {
         '4.1.13 does not follow 4.1.11, the highest version on npm below it: the next is ' +
         '4.1.12, 4.2.0 or 5.0.0. No version is skipped: release the one before it first.\n',
     });
+  });
+
+  it('release-notes prints the change log entries of the version', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'release-notes-'));
+    try {
+      writeFileSync(
+        join(folder, 'CHANGELOG.md'),
+        '# Change log\n\n## 4.1.13 - 2026-01-02\n\n- Fixed: a.\n\n## 4.1.12 - 2026-01-01\n\n- Fixed: b.\n',
+      );
+      assert.deepEqual(
+        run('release-notes.mts', ['CHANGELOG.md'], {
+          cwd: folder,
+          environment: { VERSION: '4.1.13' },
+        }),
+        { status: 0, stdout: '- Fixed: a.\n', stderr: '' },
+      );
+      assert.deepEqual(
+        run('release-notes.mts', ['CHANGELOG.md'], {
+          cwd: folder,
+          environment: { VERSION: '4.1.14' },
+        }),
+        {
+          status: 1,
+          stdout: '',
+          stderr: 'CHANGELOG.md has no entries for 4.1.14.\n',
+        },
+      );
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 
   it('release-source prints the pull request and branch the tagged commit merged', () => {

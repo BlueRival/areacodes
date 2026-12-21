@@ -194,6 +194,22 @@ export interface Release {
 // The heading of a release in a change log, with its version and its day.
 const RELEASE = /^## (\S+) - (\d{4}-\d{2}-\d{2})\s*$/u;
 
+/** The entries of one version in a change log, as its section lists them, for its GitHub release. */
+export function releaseNotes(changeLog: string, version: string): string {
+  const lines = changeLog.split('\n');
+  const start = lines.findIndex(line => RELEASE.exec(line)?.[1] === version);
+  const after = lines.slice(start + 1);
+  const end = after.findIndex(line => RELEASE.test(line));
+  const notes = after
+    .slice(0, end === -1 ? after.length : end)
+    .join('\n')
+    .trim();
+  if (start === -1 || notes === '') {
+    throw new Error(`CHANGELOG.md has no entries for ${version}.`);
+  }
+  return `${notes}\n`;
+}
+
 /** A release as a change log shows it: its heading, then its entries as a list. */
 export function releaseSection({ version, date, entries }: Release): string {
   return [

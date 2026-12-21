@@ -10,6 +10,7 @@ import {
   readChangeLog,
   readChangeScope,
   releaseMerge,
+  releaseNotes,
   releaseOrderError,
   withRelease,
 } from '../../.github/scripts/release-rules.mts';
@@ -425,5 +426,65 @@ describe('releaseMerge', () => {
       /^Error: PULLS is not a list of pull requests:\n /u,
     );
     assert.throws(() => parsePulls('not json'), /JSON/u);
+  });
+});
+
+describe('releaseNotes', () => {
+  const changeLog = [
+    '# Change log',
+    '',
+    '## 1.3.0 - 2026-01-02',
+    '',
+    '- Added: a.',
+    '- Fixed: b.',
+    '',
+    '## 1.2.3 - 2025-12-01',
+    '',
+    '- Fixed: c.',
+    '',
+    '## 1.2.2 - 2025-11-01',
+    '',
+    '- Internal: d.',
+    '',
+  ].join('\n');
+
+  it('cuts the entries of the first version', () => {
+    assert.equal(
+      releaseNotes(changeLog, '1.3.0'),
+      '- Added: a.\n- Fixed: b.\n',
+    );
+  });
+
+  it('cuts the entries of a version in the middle', () => {
+    assert.equal(releaseNotes(changeLog, '1.2.3'), '- Fixed: c.\n');
+  });
+
+  it('cuts the entries of the last version', () => {
+    assert.equal(releaseNotes(changeLog, '1.2.2'), '- Internal: d.\n');
+  });
+
+  it('refuses a version the change log does not hold', () => {
+    assert.throws(
+      () => releaseNotes(changeLog, '1.2.4'),
+      /^Error: CHANGELOG.md has no entries for 1\.2\.4\.$/u,
+    );
+  });
+
+  it('refuses a version whose section has no entries', () => {
+    assert.throws(
+      () =>
+        releaseNotes(
+          '## 1.0.0 - 2026-01-01\n\n## 0.9.0 - 2025-01-01\n',
+          '1.0.0',
+        ),
+      /^Error: CHANGELOG.md has no entries for 1\.0\.0\.$/u,
+    );
+  });
+
+  it('does not take a version for another that starts the same', () => {
+    assert.throws(
+      () => releaseNotes(changeLog, '1.2'),
+      /^Error: CHANGELOG.md has no entries for 1\.2\.$/u,
+    );
   });
 });

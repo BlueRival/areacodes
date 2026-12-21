@@ -1,3 +1,7 @@
+## 1.0.32 - 2026-12-21
+
+- Internal: each GitHub release lists the change log entries of its version.
+
 ## 1.0.31 - 2026-12-21
 
 - Internal: only a merge into main is released, and releases reach npm in order with none skipped.

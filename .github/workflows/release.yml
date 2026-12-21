@@ -1,7 +1,8 @@
 name: Release
 
-# A version tag publishes that version to npm and creates the GitHub release. npm trusts
-# this workflow file by name (trusted publishing), so no npm token is stored anywhere.
+# A version tag publishes that version to npm and creates the GitHub release, whose notes are
+# the entries of that version in CHANGELOG.md. npm trusts this workflow file by name
+# (trusted publishing), so no npm token is stored anywhere.
 #
 # Only the merge commit of a pull request into main (or main_v<major>) is released, and only
 # the version that follows the highest one on npm below it.
@@ -263,14 +264,17 @@ jobs:
             sleep 15
           done
           echo "npm shows areacodes@$version."
-      - name: GitHub release, with the package and its provenance
+      # The notes of the release are the entries of its version in CHANGELOG.md, which the
+      # release queue wrote in the version commit, the tagged commit.
+      - name: GitHub release, with the change log entries, the package and its provenance
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
           LATEST: ${{ needs.npm-tag.outputs.tag == 'latest' }}
         run: |
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes \
-            --latest="$LATEST" \
+          VERSION="${TAG#v}" node .github/scripts/release-notes.mts CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --notes-file "$RUNNER_TEMP/notes.md" --latest="$LATEST" \
             areacodes-*.tgz areacodes-*.tgz.sigstore.json areacodes-*.tgz.intoto.jsonl
 
   # The release is on npm. Ask bluerival.com to deploy, so its pages show this version now and
