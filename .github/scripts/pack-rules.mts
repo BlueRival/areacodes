@@ -3,8 +3,14 @@
 // files of "bin", whatever "files" says; the rest must match an entry of "files". Nothing here
 // reads a file, so every rule is tested without one.
 
-/** One path, or one path for each condition, as "exports" gives them. */
-export type ExportTarget = string | Readonly<Record<string, string>>;
+/** One path, or one path for each condition, such as "types" and "default". */
+type ConditionTarget = string | Readonly<Record<string, string>>;
+
+/**
+ * One path, or a target for each condition, as "exports" gives them. "import" and "require" may
+ * hold conditions of their own; nothing goes deeper than that.
+ */
+export type ExportTarget = string | Readonly<Record<string, ConditionTarget>>;
 
 /** The fields of package.json that decide what a package holds. */
 export interface PackManifest {
@@ -37,9 +43,15 @@ function binPaths(bin: PackManifest['bin']): readonly string[] {
   return typeof bin === 'string' ? [bin] : Object.values(bin);
 }
 
+function conditionPaths(target: ConditionTarget): readonly string[] {
+  return typeof target === 'string' ? [target] : Object.values(target);
+}
+
 function exportPaths(exports: PackManifest['exports']): readonly string[] {
   return Object.values(exports ?? {}).flatMap(target =>
-    typeof target === 'string' ? [target] : Object.values(target),
+    typeof target === 'string'
+      ? [target]
+      : Object.values(target).flatMap(conditionPaths),
   );
 }
 

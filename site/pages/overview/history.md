@@ -1,3 +1,7 @@
+## 1.0.38 - 2026-12-21
+
+- `import` loads its own entry: each function, `InvalidInputError` and the types by name, and a default with the same functions. `import` and `require` share one copy of the package.
+
 ## 1.0.37 - 2026-12-21
 
 - The README says which TypeScript versions the types need: 4.7 or newer. Every pull request checks it.

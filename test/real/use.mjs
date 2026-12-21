@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import * as areaCodes from 'areacodes';
+import areaCodesDefault from 'areacodes';
 
 const record = await areaCodes.lookup('303.555.1234');
 assert.equal(record?.region, 'CO');
@@ -21,4 +22,15 @@ assert.equal(
   areaCodes.InvalidInputError,
   createRequire(import.meta.url)('areacodes').InvalidInputError,
 );
+// The names the README lists, and a default with the same functions as require gets.
+const NAMES = ['InvalidInputError', 'all', 'find', 'get', 'lookup', 'nearest'];
+assert.deepEqual(
+  new Set(Object.keys(areaCodes)),
+  new Set([...NAMES, 'default']),
+);
+const required = createRequire(import.meta.url)('areacodes');
+assert.deepEqual(new Set(Object.keys(areaCodesDefault)), new Set(NAMES));
+for (const name of NAMES) {
+  assert.equal(areaCodesDefault[name], required[name]);
+}
 console.log('import: ok');

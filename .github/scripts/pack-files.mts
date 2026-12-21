@@ -9,6 +9,8 @@ import { packProblems } from './pack-rules.mts';
 
 const MAX_LENGTH = 1_000_000;
 const paths = z.record(z.string(), z.string());
+// "import" and "require" may hold conditions of their own, one level deep.
+const conditions = z.record(z.string(), z.union([z.string(), paths]));
 
 const environmentSchema = z.object({
   MANIFEST: z.string().max(MAX_LENGTH),
@@ -20,7 +22,7 @@ const manifestSchema = z.object({
   main: z.string().optional(),
   types: z.string().optional(),
   bin: z.union([z.string(), paths]).optional(),
-  exports: z.record(z.string(), z.union([z.string(), paths])).optional(),
+  exports: z.record(z.string(), z.union([z.string(), conditions])).optional(),
 });
 
 try {
