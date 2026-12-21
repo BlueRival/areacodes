@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.35 - 2026-12-21
+
+- The speed check runs the benchmark 9 times on each side, with samples sized from the warm-up, so a slow run on a busy machine no longer fails a build.
+
 ## 1.0.34 - 2026-12-21
 
 - The README follows the layout of BlueRival's open-source projects, with an example for every function and a guide from version 0. How to build, test and update the data moved to CONTRIBUTING.md.
