@@ -133,7 +133,8 @@ function indexByName(places: readonly Place[]): ReadonlyMap<string, Place> {
 }
 
 function isoCountry(planCode: PlanCode): string | undefined {
-  if (planCode.country === '') {
+  // A toll-free code serves every country of the plan, also when the report names one.
+  if (planCode.country === '' || planCode.tollFree) {
     return undefined;
   }
   const iso = COUNTRIES.get(planCode.country);
