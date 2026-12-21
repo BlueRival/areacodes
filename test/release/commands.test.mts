@@ -93,6 +93,66 @@ describe('a release script that reads no repository, run as a command', () => {
     assert.match(ran.stderr, /^JOBS is not a list of jobs:\n /u);
   });
 
+  it('merge-turn prints what this turn of the merge loop does, and why', () => {
+    const tip = 'e'.repeat(40);
+    const ran = run('merge-turn.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        TIP: tip,
+        TURN: '1',
+        NOW: JSON.stringify({
+          state: 'OPEN',
+          headRefOid: '2'.repeat(40),
+        }),
+        CHECKS: '[]',
+      },
+    });
+
+    assert.deepEqual(ran, {
+      status: 0,
+      stdout: `wait: GitHub does not show the queue's commit ${tip} as the head yet\n`,
+      stderr: '',
+    });
+  });
+
+  it('merge-turn reads the checks as gh pr checks prints them', () => {
+    const tip = 'e'.repeat(40);
+    const ran = run('merge-turn.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        TIP: tip,
+        TURN: '3',
+        NOW: JSON.stringify({ state: 'OPEN', headRefOid: tip }),
+        CHECKS: JSON.stringify([
+          { name: 'CI', bucket: 'pass' },
+          { name: 'Version', bucket: 'pass' },
+        ]),
+      },
+    });
+
+    assert.deepEqual(ran, {
+      status: 0,
+      stdout: 'merge: every required check passed\n',
+      stderr: '',
+    });
+  });
+
+  it('merge-turn fails, and says why, when CHECKS is not a list of checks', () => {
+    const ran = run('merge-turn.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        TIP: 'e'.repeat(40),
+        TURN: '1',
+        NOW: '{"state":"OPEN","headRefOid":"x"}',
+        CHECKS: '[{"name":"CI","bucket":"green"}]',
+      },
+    });
+
+    assert.equal(ran.status, 1);
+    assert.equal(ran.stdout, '');
+    assert.match(ran.stderr, /^CHECKS is not a list of checks:\n /u);
+  });
+
   it('admission prints the admin who approved the head commit', () => {
     const head = 'a'.repeat(40);
     const ran = run('admission.mts', [], {

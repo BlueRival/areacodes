@@ -1,18 +1,18 @@
 {
   "lineCoverage": 100,
   "branchCoverage": 100,
-  "testCount": 436,
-  "testSeconds": 9.2,
+  "testCount": 449,
+  "testSeconds": 8.3,
   "packageBytes": 82090,
   "codeBytes": 16798,
-  "lookupMicroseconds": 0.31,
-  "findMicroseconds": 6.67,
-  "nearestMicroseconds": 76.3,
+  "lookupMicroseconds": 0.29,
+  "findMicroseconds": 6.39,
+  "nearestMicroseconds": 72.1,
   "lintDiagnostics": 0,
   "vulnerabilities": 0,
   "scorecardScore": 9.6,
   "bestPracticesPercent": 0,
-  "releaseMinutes": 3,
+  "releaseMinutes": 5,
   "size": {
     "comparablePackages": [
       {
