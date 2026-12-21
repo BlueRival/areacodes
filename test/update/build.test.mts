@@ -157,6 +157,27 @@ describe('buildAreaCodes', () => {
     ]);
   });
 
+  it('builds a non-geographic code of a country whose location is the whole plan', () => {
+    const built = buildAreaCodes(
+      sources({
+        codes: [
+          code({ code: '544', geographic: false, location: 'NANP AREA' }),
+        ],
+      }),
+    );
+    expect(built).toEqual([
+      { areaCode: '544', type: 'non-geographic', country: 'US', overlays: [] },
+    ]);
+  });
+
+  it('stops at a geographic code whose location is the whole plan', () => {
+    expect(() =>
+      buildAreaCodes(
+        sources({ codes: [code({ code: '303', location: 'NANP AREA' })] }),
+      ),
+    ).toThrow('303: the location NANP AREA is not known');
+  });
+
   it('places a code of a Caribbean country at all the places of that country, with no region', () => {
     const jm = { geoNamesCountry: 'JM', admin1: '08' };
     const built = buildAreaCodes(

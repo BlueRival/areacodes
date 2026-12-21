@@ -153,14 +153,23 @@ function region(code: string, problem: string): Region {
   return found;
 }
 
+// The report writes this location for a code that serves the whole plan, or none at all. A
+// geographic code always serves an area, so on one of those it is an error in the report.
+function namesNoRegion({ geographic, location }: PlanCode): boolean {
+  return location === '' || (!geographic && location === 'NANP AREA');
+}
+
 // The regions the NANPA location of a code names. Only those of the US and Canada name
 // regions; elsewhere the location repeats the country.
 function area(planCode: PlanCode): Area {
   const country = isoCountry(planCode);
-  const { location } = planCode;
-  if (country === undefined || !NORTH_AMERICA.has(country) || location === '') {
-    return country === undefined ? { regions: [] } : { country, regions: [] };
+  if (country === undefined) {
+    return { regions: [] };
   }
+  if (!NORTH_AMERICA.has(country) || namesNoRegion(planCode)) {
+    return { country, regions: [] };
+  }
+  const { location } = planCode;
   const codes = REGIONS.has(location)
     ? [location]
     : LOCATION_REGIONS.get(location);
