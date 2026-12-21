@@ -84,6 +84,22 @@ describe('packProblems', () => {
     ]);
   });
 
+  it('names a missing file of a condition inside import or require', () => {
+    const manifest: PackManifest = {
+      ...MANIFEST,
+      exports: {
+        '.': {
+          import: { types: './dist/index.d.mts', default: './dist/index.mjs' },
+          require: { types: './dist/index.d.ts', default: './dist/index.js' },
+        },
+      },
+    };
+
+    assert.deepEqual(packProblems(manifest, [...PACKED, 'dist/index.mjs']), [
+      'dist/index.d.mts is named in package.json, but it is not in the package.',
+    ]);
+  });
+
   it('names a missing file of a bin', () => {
     const manifest = { ...MANIFEST, bin: { codes: './bin/codes.js' } };
 

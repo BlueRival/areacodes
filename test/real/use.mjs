@@ -23,25 +23,14 @@ assert.equal(
   createRequire(import.meta.url)('areacodes').InvalidInputError,
 );
 // The names the README lists, and a default with the same functions as require gets.
-assert.deepEqual(Object.keys(areaCodes).toSorted(), [
-  'InvalidInputError',
-  'all',
-  'default',
-  'find',
-  'get',
-  'lookup',
-  'nearest',
-]);
+const NAMES = ['InvalidInputError', 'all', 'find', 'get', 'lookup', 'nearest'];
+assert.deepEqual(
+  new Set(Object.keys(areaCodes)),
+  new Set([...NAMES, 'default']),
+);
 const required = createRequire(import.meta.url)('areacodes');
-assert.deepEqual(Object.keys(areaCodesDefault).toSorted(), [
-  'InvalidInputError',
-  'all',
-  'find',
-  'get',
-  'lookup',
-  'nearest',
-]);
-for (const name of Object.keys(areaCodesDefault)) {
+assert.deepEqual(new Set(Object.keys(areaCodesDefault)), new Set(NAMES));
+for (const name of NAMES) {
   assert.equal(areaCodesDefault[name], required[name]);
 }
 console.log('import: ok');

@@ -429,6 +429,24 @@ describe('a release script that reads no repository, run as a command', () => {
     assert.deepEqual(ran, { status: 0, stdout: '', stderr: '' });
   });
 
+  it('pack-files reads exports with conditions inside import and require', () => {
+    const ran = run('pack-files.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        MANIFEST:
+          '{"files":["dist"],"exports":{".":{"import":{"default":"./dist/index.mjs"},"require":{"default":"./dist/index.js"}}}}',
+        PACKED: 'package/package.json\npackage/dist/index.js\n',
+      },
+    });
+
+    assert.deepEqual(ran, {
+      status: 1,
+      stdout: '',
+      stderr:
+        'dist/index.mjs is named in package.json, but it is not in the package.\n',
+    });
+  });
+
   it('pack-files fails, and names each problem, when it does not', () => {
     const ran = run('pack-files.mts', [], {
       cwd: ANYWHERE,
