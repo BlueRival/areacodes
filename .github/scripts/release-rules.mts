@@ -270,38 +270,145 @@ export function highestVersion(versions: readonly string[]): string {
   return highest === undefined ? '0.0.0' : highest.join('.');
 }
 
-/** The npm tag a release is published under. */
-export type PublishTag = 'latest' | 'previous';
+/** The npm tag a release is published under: latest, or latest-<major> for an older line. */
+export type PublishTag = 'latest' | `latest-${string}`;
 
 /**
- * The tag to publish `version` under, given the version npm's latest tag points at now.
- * npm refuses to publish a version below latest without another tag ("Cannot implicitly
- * apply the latest tag"), so a version below latest, published later, gets the tag previous.
+ * The tag to publish `version` under, given the version npm's latest tag points at now. A
+ * version of an older major line gets the tag latest-<major>, so it never takes latest.
  */
 export function publishTag(version: string, latest: string): PublishTag {
-  const order = compare(parseVersion(version), parseVersion(latest));
+  const current = parseVersion(version);
+  const top = parseVersion(latest);
+  const order = compare(current, top);
   if (order === 0) {
     throw new Error(`${version} is already on npm`);
   }
-  return order > 0 ? 'latest' : 'previous';
+  if (order > 0) {
+    return 'latest';
+  }
+  if (current[0] === top[0]) {
+    throw new Error(
+      `${version} is below ${latest}, the latest on npm, in the same major line.`,
+    );
+  }
+  return `latest-${String(current[0])}`;
+}
+
+// The X.Y.Z versions of the list, skipping anything else, such as 1.2.3-rc.1.
+function releasedVersions(versions: readonly string[]): readonly Version[] {
+  return versions.flatMap(version => {
+    const parsed = versionSchema.safeParse(version);
+    return parsed.success ? [parsed.data] : [];
+  });
 }
 
 /**
- * The version just below `version` among the tagged versions, when it is not on npm yet.
- * Releases are published in the order of their versions, so this one has to wait for it.
- * Undefined when there is no version below, or it is published.
+ * Why `version` may not be published now, given the versions on npm; undefined when it may.
+ * A version is published only when it is not on npm, nothing higher of its major line is,
+ * and it follows the highest version on npm below it by one change of some scope: versions
+ * reach npm in order, and none is skipped.
  */
-export function unpublishedPredecessor(
+export function releaseOrderError(
   version: string,
-  tagged: readonly string[],
   published: readonly string[],
 ): string | undefined {
-  const current = versionSchema.parse(version);
+  const current = parseVersion(version);
+  const released = releasedVersions(published);
+  if (released.some(other => compare(other, current) === 0)) {
+    return `${version} is already on npm.`;
+  }
+  const higher = released
+    .filter(other => other[0] === current[0] && compare(other, current) > 0)
+    .toSorted(compare)
+    .at(-1);
+  if (higher !== undefined) {
+    return (
+      `${version} is below ${higher.join('.')}, which is on npm already in the same major ` +
+      'line. Versions reach npm in order.'
+    );
+  }
+  return skipError(version, current, released);
+}
+
+// Why `version` skips a version, given the X.Y.Z versions on npm; undefined when it follows
+// the highest of them below it by one change of some scope.
+function skipError(
+  version: string,
+  current: Version,
+  released: readonly Version[],
+): string | undefined {
   const below = highestVersion(
-    tagged.filter(tag => {
-      const parsed = versionSchema.safeParse(tag);
-      return parsed.success && compare(parsed.data, current) < 0;
-    }),
+    released
+      .filter(other => compare(other, current) < 0)
+      .map(other => other.join('.')),
   );
-  return below === '0.0.0' || published.includes(below) ? undefined : below;
+  const revision = nextVersion(below, 'revision');
+  const minor = nextVersion(below, 'minor');
+  const major = nextVersion(below, 'major');
+  if ([revision, minor, major].includes(version)) {
+    return undefined;
+  }
+  return (
+    `${version} does not follow ${below}, the highest version on npm below it: the next is ` +
+    `${revision}, ${minor} or ${major}. No version is skipped: release the one before it first.`
+  );
+}
+
+// What the rules read of each pull request of a commit: its number, whether it was merged,
+// its merge commit, and the branch it targets. The workflow picks these out of GitHub's answer.
+const pullsSchema = z
+  .array(
+    z
+      .object({
+        number: z.number().int().positive(),
+        merged: z.boolean(),
+        mergeCommit: textSchema.nullable(),
+        base: textSchema,
+      })
+      .readonly(),
+  )
+  .readonly();
+
+/** The pull requests of a commit, as the rules read them. */
+export type Pulls = z.infer<typeof pullsSchema>;
+
+/** The pull requests of a commit, from their JSON. Throws when it does not fit. */
+export function parsePulls(text: string): Pulls {
+  return parseWith(
+    pullsSchema,
+    JSON.parse(text),
+    'PULLS is not a list of pull requests',
+  );
+}
+
+/** A pull request whose merge is released: its number and the branch it merged into. */
+export interface ReleaseMerge {
+  readonly pull: number;
+  readonly branch: string;
+}
+
+/**
+ * The pull request whose merge commit is `sha`, merged into main or into the line branch
+ * main_v<major> of the version. Only such a merge is released, so anything else throws.
+ */
+export function releaseMerge(
+  sha: string,
+  version: string,
+  pulls: Pulls,
+): ReleaseMerge {
+  const line = `main_v${String(parseVersion(version)[0])}`;
+  const merge = pulls.find(
+    pull =>
+      pull.merged &&
+      pull.mergeCommit === sha &&
+      (pull.base === 'main' || pull.base === line),
+  );
+  if (merge === undefined) {
+    throw new Error(
+      `${sha} is not the merge commit of a pull request into main or ${line}. ` +
+        'Only those merges are released.',
+    );
+  }
+  return { pull: merge.number, branch: merge.base };
 }

@@ -210,13 +210,13 @@ describe('a release script that reads no repository, run as a command', () => {
     assert.deepEqual(ran, { status: 0, stdout: 'latest\n', stderr: '' });
   });
 
-  it('publish-tag prints previous for a version below the latest on npm', () => {
+  it('publish-tag prints latest-<major> for a version of an older major line', () => {
     const ran = run('publish-tag.mts', [], {
       cwd: ANYWHERE,
-      environment: { VERSION: '4.1.12', LATEST: '4.1.13' },
+      environment: { VERSION: '3.2.7', LATEST: '4.1.13' },
     });
 
-    assert.deepEqual(ran, { status: 0, stdout: 'previous\n', stderr: '' });
+    assert.deepEqual(ran, { status: 0, stdout: 'latest-3\n', stderr: '' });
   });
 
   it('publish-tag fails, and says why, without LATEST', () => {
@@ -230,36 +230,74 @@ describe('a release script that reads no repository, run as a command', () => {
     assert.match(ran.stderr, /^VERSION or LATEST is not valid:\n {2}LATEST: /u);
   });
 
-  it('release-order passes when the version below is on npm', () => {
+  it('release-order passes for the next version', () => {
     const ran = run('release-order.mts', [], {
       cwd: ANYWHERE,
-      environment: {
-        VERSION: '4.1.13',
-        TAGS: 'v4.1.11\nv4.1.12\nv4.1.13\n',
-        PUBLISHED: '["4.1.11","4.1.12"]',
-      },
+      environment: { VERSION: '4.1.13', PUBLISHED: '["4.1.11","4.1.12"]' },
     });
 
     assert.deepEqual(ran, { status: 0, stdout: '', stderr: '' });
   });
 
-  it('release-order fails, and names the release to publish first, when it is not', () => {
+  it('release-order fails, and says why, for a version that skips one', () => {
     const ran = run('release-order.mts', [], {
       cwd: ANYWHERE,
-      environment: {
-        VERSION: '4.1.13',
-        TAGS: 'v4.1.11\nv4.1.12\nv4.1.13\n',
-        PUBLISHED: '["4.1.11"]',
-      },
+      environment: { VERSION: '4.1.13', PUBLISHED: '["4.1.11"]' },
     });
 
     assert.deepEqual(ran, {
       status: 1,
       stdout: '',
       stderr:
-        '4.1.12 is not on npm yet. Releases are published in order: run the release of ' +
-        'v4.1.12 first, then run this one again.\n',
+        '4.1.13 does not follow 4.1.11, the highest version on npm below it: the next is ' +
+        '4.1.12, 4.2.0 or 5.0.0. No version is skipped: release the one before it first.\n',
     });
+  });
+
+  it('release-source prints the pull request and branch the tagged commit merged', () => {
+    const sha = 'a'.repeat(40);
+    const ran = run('release-source.mts', [], {
+      cwd: ANYWHERE,
+      environment: {
+        VERSION: '4.1.13',
+        SHA: sha,
+        PULLS: `[{"number":9,"merged":true,"mergeCommit":"${sha}","base":"main"}]`,
+      },
+    });
+
+    assert.deepEqual(ran, {
+      status: 0,
+      stdout: 'pull=9\nbranch=main\n',
+      stderr: '',
+    });
+  });
+
+  it('release-source fails, and says why, for a commit that is not such a merge', () => {
+    const ran = run('release-source.mts', [], {
+      cwd: ANYWHERE,
+      environment: { VERSION: '4.1.13', SHA: 'a'.repeat(40), PULLS: '[]' },
+    });
+
+    assert.equal(ran.status, 1);
+    assert.equal(ran.stdout, '');
+    assert.match(
+      ran.stderr,
+      /is not the merge commit of a pull request into main or main_v4/u,
+    );
+  });
+
+  it('release-source fails, and says why, without SHA', () => {
+    const ran = run('release-source.mts', [], {
+      cwd: ANYWHERE,
+      environment: { VERSION: '4.1.13', PULLS: '[]' },
+    });
+
+    assert.equal(ran.status, 1);
+    assert.equal(ran.stdout, '');
+    assert.match(
+      ran.stderr,
+      /^VERSION, SHA or PULLS is not valid:\n {2}SHA: /u,
+    );
   });
 
   it('release-order fails when PUBLISHED is not JSON', () => {
@@ -267,7 +305,6 @@ describe('a release script that reads no repository, run as a command', () => {
       cwd: ANYWHERE,
       environment: {
         VERSION: '4.1.13',
-        TAGS: 'v4.1.12',
         PUBLISHED: 'npm error',
       },
     });
@@ -282,7 +319,6 @@ describe('a release script that reads no repository, run as a command', () => {
       cwd: ANYWHERE,
       environment: {
         VERSION: '4.1.13',
-        TAGS: 'v4.1.12',
         PUBLISHED: '"4.1.12"',
       },
     });

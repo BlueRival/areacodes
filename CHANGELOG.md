@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.31 - 2026-12-21
+
+- Internal: only a merge into main is released, and releases reach npm in order with none skipped.
+
 ## 1.0.30 - 2026-12-21
 
 - Internal: the speed check compares the build with the latest release on the same machine, so a slow CI runner no longer fails it.

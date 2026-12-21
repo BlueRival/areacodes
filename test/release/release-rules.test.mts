@@ -4,11 +4,13 @@ import {
   highestVersion,
   nextVersion,
   parseManifest,
+  parsePulls,
   parseScope,
   publishTag,
   readChangeLog,
   readChangeScope,
-  unpublishedPredecessor,
+  releaseMerge,
+  releaseOrderError,
   withRelease,
 } from '../../.github/scripts/release-rules.mts';
 
@@ -159,10 +161,16 @@ describe('publishTag', () => {
     assert.equal(publishTag('5.0.0', '4.10.3'), 'latest');
   });
 
-  it('is previous for a version below the latest on npm, so latest stays where it is', () => {
-    assert.equal(publishTag('4.1.12', '4.1.13'), 'previous');
-    assert.equal(publishTag('4.9.0', '4.10.0'), 'previous');
-    assert.equal(publishTag('3.2.7', '4.1.11'), 'previous');
+  it('is latest-<major> for a version of an older major line, so latest stays on the newest', () => {
+    assert.equal(publishTag('3.2.7', '4.1.11'), 'latest-3');
+    assert.equal(publishTag('9.0.1', '10.0.0'), 'latest-9');
+  });
+
+  it('throws for a version below the latest of its own major line', () => {
+    assert.throws(
+      () => publishTag('4.1.12', '4.1.13'),
+      /^Error: 4.1.12 is below 4.1.13, the latest on npm, in the same major line\.$/u,
+    );
   });
 
   it('throws for a version that is not X.Y.Z, or the same as the latest', () => {
@@ -178,46 +186,55 @@ describe('publishTag', () => {
   });
 });
 
-describe('unpublishedPredecessor', () => {
-  it('is undefined when the version below this one is on npm', () => {
+describe('releaseOrderError', () => {
+  const PUBLISHED = ['3.2.6', '4.1.11', '4.1.12'];
+
+  it('is undefined for the next version of each scope', () => {
+    assert.equal(releaseOrderError('4.1.13', PUBLISHED), undefined);
+    assert.equal(releaseOrderError('4.2.0', PUBLISHED), undefined);
+    assert.equal(releaseOrderError('5.0.0', PUBLISHED), undefined);
+  });
+
+  it('is undefined for the next version of an older major line', () => {
+    assert.equal(releaseOrderError('3.2.7', PUBLISHED), undefined);
+    assert.equal(releaseOrderError('3.3.0', PUBLISHED), undefined);
+  });
+
+  it('is undefined for the first version, and skips versions that are not X.Y.Z', () => {
+    assert.equal(releaseOrderError('1.0.0', []), undefined);
     assert.equal(
-      unpublishedPredecessor(
-        '4.1.13',
-        ['4.1.11', '4.1.12', '4.1.13', '4.1.14'],
-        ['4.1.11', '4.1.12'],
-      ),
+      releaseOrderError('4.1.13', [...PUBLISHED, '4.1.13-rc.1']),
       undefined,
     );
   });
 
-  it('is the version below this one when it has a tag but is not on npm yet', () => {
+  it('says so when the version is on npm already', () => {
     assert.equal(
-      unpublishedPredecessor(
-        '4.1.13',
-        ['4.1.11', '4.1.12', '4.1.13'],
-        ['4.1.11'],
-      ),
-      '4.1.12',
-    );
-    assert.equal(
-      unpublishedPredecessor(
-        '5.0.0',
-        ['4.1.12', '4.10.0', '5.0.0'],
-        ['4.1.12'],
-      ),
-      '4.10.0',
+      releaseOrderError('4.1.12', PUBLISHED),
+      '4.1.12 is already on npm.',
     );
   });
 
-  it('is undefined for the first version, and skips tags that are not X.Y.Z', () => {
-    assert.equal(unpublishedPredecessor('1.0.0', ['1.0.0'], []), undefined);
+  it('names a higher version of the same major line on npm', () => {
     assert.equal(
-      unpublishedPredecessor(
-        '4.1.13',
-        ['4.1.12', '4.1.13-rc.1', '4.1.13'],
-        ['4.1.12'],
-      ),
-      undefined,
+      releaseOrderError('4.1.10', ['4.1.9', '4.1.11']),
+      '4.1.10 is below 4.1.11, which is on npm already in the same major line. ' +
+        'Versions reach npm in order.',
+    );
+  });
+
+  it('names the versions that may follow, when one is skipped', () => {
+    const skipped =
+      'does not follow 4.1.12, the highest version on npm below it: the next is ' +
+      '4.1.13, 4.2.0 or 5.0.0. No version is skipped: release the one before it first.';
+    assert.equal(releaseOrderError('4.1.14', PUBLISHED), `4.1.14 ${skipped}`);
+    assert.equal(releaseOrderError('6.0.0', PUBLISHED), `6.0.0 ${skipped}`);
+  });
+
+  it('throws for a version that is not X.Y.Z', () => {
+    assert.throws(
+      () => releaseOrderError('4.1', PUBLISHED),
+      /"4.1" is not X.Y.Z/u,
     );
   });
 });
@@ -344,5 +361,69 @@ describe('withRelease', () => {
       withRelease('## 1.3.0 - 2026-01-01\n\n- Old text.\n', release),
       `${section}\n`,
     );
+  });
+});
+
+function pull(merged: boolean, sha: string, base: string, number = 7): string {
+  return JSON.stringify({ number, merged, mergeCommit: sha, base });
+}
+
+function pulls(...items: readonly string[]): ReturnType<typeof parsePulls> {
+  return parsePulls(`[${items.join(',')}]`);
+}
+
+describe('releaseMerge', () => {
+  const SHA = 'a'.repeat(40);
+  const OTHER = 'b'.repeat(40);
+
+  it('is the pull request whose merge commit is the commit, into main', () => {
+    assert.deepEqual(
+      releaseMerge(
+        SHA,
+        '4.1.13',
+        pulls(pull(true, OTHER, 'main', 6), pull(true, SHA, 'main', 9)),
+      ),
+      { pull: 9, branch: 'main' },
+    );
+  });
+
+  it("is the line branch for a merge into the branch of the version's major", () => {
+    assert.deepEqual(
+      releaseMerge(SHA, '3.2.7', pulls(pull(true, SHA, 'main_v3'))),
+      { pull: 7, branch: 'main_v3' },
+    );
+  });
+
+  it('throws for a commit that no merged pull request made', () => {
+    const refused =
+      /^Error: a{40} is not the merge commit of a pull request into main or main_v4\. Only those merges are released\.$/u;
+    assert.throws(() => releaseMerge(SHA, '4.1.13', pulls()), refused);
+    assert.throws(
+      () => releaseMerge(SHA, '4.1.13', pulls(pull(false, SHA, 'main'))),
+      refused,
+    );
+    assert.throws(
+      () => releaseMerge(SHA, '4.1.13', pulls(pull(true, OTHER, 'main'))),
+      refused,
+    );
+  });
+
+  it('throws for a merge into another branch, or into the line branch of another major', () => {
+    assert.throws(
+      () => releaseMerge(SHA, '4.1.13', pulls(pull(true, SHA, 'develop'))),
+      /main_v4/u,
+    );
+    assert.throws(
+      () => releaseMerge(SHA, '3.2.7', pulls(pull(true, SHA, 'main_v2'))),
+      /main_v3/u,
+    );
+  });
+
+  it('refuses a list that is not pull requests', () => {
+    assert.throws(
+      () => parsePulls('[{"number":7,"merged":true}]'),
+      /^Error: PULLS is not a list of pull requests:\n /u,
+    );
+    assert.throws(() => parsePulls('not json'), /JSON/u);
   });
 });

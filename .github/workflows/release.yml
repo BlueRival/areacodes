@@ -3,8 +3,11 @@ name: Release
 # A version tag publishes that version to npm and creates the GitHub release. npm trusts
 # this workflow file by name (trusted publishing), so no npm token is stored anywhere.
 #
+# Only the merge commit of a pull request into main (or main_v<major>) is released, and only
+# the version that follows the highest one on npm below it.
+#
 # It can also be started by hand for a version tag that has no release yet, for example one
-# whose run failed while a higher version was published:
+# whose run failed:
 #   gh workflow run release.yml -f tag=v4.1.12
 on:
   push:
@@ -27,6 +30,52 @@ concurrency:
   queue: max
 
 jobs:
+  # Only a merge of the release queue is released: the tagged commit must be the merge commit
+  # of a pull request into main, or into main_v<major> of its version, and be in the history
+  # of that branch. A tag on any other commit stops here, and every other job needs this one.
+  # This holds even if a tag gets past the tag rule set. It runs on the commit of the workflow.
+  source:
+    name: Release source
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # the pull request that made the tagged commit
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # every branch and tag, to check where the tagged commit is
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm ci
+      - name: The tag is a merge into main
+        id: merge
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # One command a line, so that a failing one fails the step.
+        run: |
+          sha="$(git rev-parse "refs/tags/$TAG^{commit}")"
+          pulls="$(gh api "repos/$REPO/commits/$sha/pulls" --jq '[.[] | {number, merged: (.merged_at != null), mergeCommit: .merge_commit_sha, base: .base.ref}]')"
+          merge="$(VERSION="${TAG#v}" SHA="$sha" PULLS="$pulls" node .github/scripts/release-source.mts)"
+          echo "$merge" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: The merge is in the history of its branch
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          SHA: ${{ steps.merge.outputs.sha }}
+          PULL: ${{ steps.merge.outputs.pull }}
+          BRANCH: ${{ steps.merge.outputs.branch }}
+        run: |
+          if ! git merge-base --is-ancestor "$SHA" "origin/$BRANCH"; then
+            echo "$TAG ($SHA) is not in the history of $BRANCH. Nothing is released." >&2
+            exit 1
+          fi
+          echo "$TAG is the merge commit of pull request #$PULL into $BRANCH."
+
   # The rule set of main requires every check of CI on the commit it merges, and a merge of a
   # branch that is up to date with main has the code of that commit. When the tag has the same
   # code as a commit whose CI passed, and the package packed from the tag is the same, byte for
@@ -34,6 +83,7 @@ jobs:
   # for an old tag whose CI kept its package one day only, the real runs below run again.
   tested:
     name: Tested before the merge
+    needs: source
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -92,18 +142,21 @@ jobs:
 
   real:
     name: Real run
-    needs: tested
+    needs: [source, tested]
     # Also when the job above failed: then nothing says the code was tested.
-    if: ${{ !cancelled() && needs.tested.outputs.tested != 'true' }}
+    if: >-
+      ${{ !cancelled() && needs.source.result == 'success' &&
+      needs.tested.outputs.tested != 'true' }}
     uses: ./.github/workflows/real.yml
     with:
       ref: ${{ inputs.tag }}
 
-  # npm refuses to publish a version below its latest tag without another tag. Such a
-  # version, released after a higher one, gets the tag previous, and latest stays. This runs
-  # on the commit of the workflow, so a tag made before the rule existed is decided by it too.
+  # Whether the version is the next one, and the npm tag: latest, or latest-<major> for an
+  # older major line, so latest stays on the newest. This runs on the commit of the
+  # workflow, so a tag made before a rule existed is held to it too.
   npm-tag:
     name: Release order and npm tag
+    needs: source
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
@@ -116,19 +169,17 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm ci
-      # GitHub does not guarantee the order of the line, so this checks it: the version below
-      # this one must be on npm already. It runs on the commit of the workflow, so the check
-      # also holds for a tag made before it existed.
-      - name: The version below is published
+      # GitHub does not guarantee the order of the line, so this checks it: the version must
+      # follow the highest one on npm below it, and nothing higher of its major line may be
+      # on npm. It runs on the commit of the workflow, so it also holds for an old tag.
+      - name: The version is the next one
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
         # One command a line, so that a failing one fails the step.
         run: |
-          TAGS="$(git ls-remote --tags --refs origin 'v*')"
           PUBLISHED="$(npm view areacodes versions --json --prefer-online)"
-          export PUBLISHED
-          VERSION="${TAG#v}" TAGS="$(printf '%s\n' "$TAGS" | sed 's|.*refs/tags/||')" \
-            node .github/scripts/release-order.mts
+          VERSION="${TAG#v}" PUBLISHED="$PUBLISHED" node .github/scripts/release-order.mts
+      # latest for the newest major line, latest-<major> for an older one.
       - name: Decide the tag
         id: tag
         env:
@@ -141,10 +192,10 @@ jobs:
 
   publish:
     name: Publish to npm
-    needs: [tested, real, npm-tag]
+    needs: [source, tested, real, npm-tag]
     # Once the real runs passed, or once CI passed them on the same code and package.
     if: >-
-      !cancelled() && needs.npm-tag.result == 'success' &&
+      !cancelled() && needs.source.result == 'success' && needs.npm-tag.result == 'success' &&
       (needs.real.result == 'success' || needs.tested.outputs.tested == 'true')
     runs-on: ubuntu-latest
     permissions:
