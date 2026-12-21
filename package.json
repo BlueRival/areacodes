@@ -83,6 +83,7 @@
     "prepack": "npm run build",
     "prepare": "husky",
     "bench": "npm run build && node bin/bench.mts",
+    "page": "npm run build && node bin/page.mts",
     "update": "npm run build && node bin/update.mts",
     "metrics": "node bin/metrics.mts"
   },

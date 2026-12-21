@@ -58,7 +58,9 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   that format that the folder alone can break, so `npm test` fails on a folder the website
   would refuse. Each `javascript` code block in `site/pages/overview/examples` is a program,
   and its lines that start with `// ` are what it prints. A pull request fails when a program
-  prints anything else.
+  prints anything else. The map and the counts on the page are made from the data by
+  `npm run update`, and by `npm run page` with no update; `npm test` fails when they differ from
+  it.
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
@@ -104,7 +106,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
 The sources of the data are listed in [Data](README.md#data) in the README.
 
 Every week a GitHub workflow runs the update. When the data changed, it opens a pull request
-with the summary of the change, and merging that pull request publishes a new revision. Like
+with the new data, the web page's map and counts drawn from it, and the summary of the change, and merging that pull request publishes a new revision. Like
 every pull request, it merges only once an admin approves it (see [Releases](#releases)). An update that
 removes no area code and changes at most 10% of the records is safe, and opens ready for that
 approval.

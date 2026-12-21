@@ -14,10 +14,10 @@ You give it a latitude and a longitude, and it lists the nearest area codes firs
 
 ### Knows all of North America
 
-It knows 486 area codes in the United States, Canada and the Caribbean. That's 454 that have a place, 7 that are toll-free and 25 others that have no place.
+It knows 486 area codes in the United States and its territories, Canada, Bermuda and the Caribbean. That's 454 that have a place, 7 that are toll-free and 25 others that have no place.
 
 ### Stays up to date
 
 Every week, a job reads the latest reports of the numbering plan administrators. When an area code changes, a new version comes out, and a person checks every large change first.
 
-![There's one dot for each of the 370 area codes that the package places in the 48 connected states and Washington, D.C. Some of them share a place.](map.svg 'wide')
+![There's one dot for each of the 454 area codes that have a place, from Alaska to Trinidad and Tobago. The box holds the ones in the Pacific: Guam and the Northern Mariana Islands at the left, American Samoa at the bottom, and Hawaii at the right. Some of them share a place.](map.svg 'wide')
