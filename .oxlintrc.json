@@ -263,5 +263,5 @@
       "rules": { "no-undefined": "error" }
     }
   ],
-  "ignorePatterns": ["coverage", "dist", ".real"]
+  "ignorePatterns": ["coverage", "dist", ".real", ".release"]
 }
