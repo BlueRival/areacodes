@@ -1,0 +1,3 @@
+# Socket scans the dependency changes of every pull request for supply chain attacks. Nothing it
+# posts on a pull request is turned off here.
+version: 2

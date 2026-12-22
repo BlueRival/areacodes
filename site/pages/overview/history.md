@@ -1,3 +1,7 @@
+## 1.0.45 - 2026-12-22
+
+- Internal: Socket scans the dependency changes of every pull request.
+
 ## 1.0.44 - 2026-12-22
 
 - The page on bluerival.com shows the badges of the README.

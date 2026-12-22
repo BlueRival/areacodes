@@ -169,7 +169,7 @@ has it, with its build provenance signed through Sigstore: which workflow built 
 4. Lint and the type check run on the latest LTS version of Node.js. The tests run on each supported version, on Linux
    x64. So does a real run: the package is built and packed once, on the latest LTS version, as it is published. That
    one package is then installed and run on each supported version. Every check that a pull request runs has to pass before the merge: lint, the type
-   check, the tests, the real runs, CodeQL, the dependency review and npm audit. Before the package is published, the
+   check, the tests, the real runs, CodeQL, the dependency review, npm audit and Socket. Before the package is published, the
    release packs it from the tag. When the tag has the same code as the commit whose checks passed, and the package
    is the same, byte for byte, as the one those real runs installed, that package is published. Otherwise the real
    runs are repeated with the package built from the tag. The last job of CI writes into the summary of the
