@@ -74,6 +74,7 @@
   "scripts": {
     "build": "node bin/build.mts",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "lint": "npm run build && oxlint && node lint/suppressions.mts",
     "typecheck": "tsc -p tsconfig.json",
     "typecheck:package": "npm run build && tsc -p test/consumer/tsconfig.json && tsc -p test/consumer/tsconfig.oldest.json && node node_modules/typescript-oldest/bin/tsc -p test/consumer/tsconfig.oldest.json && node lint/must-not-compile.mts",

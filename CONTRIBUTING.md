@@ -27,8 +27,9 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   `.github/scripts` do what [Releases](#releases) describes.
 - The published package has no dependencies, and stays that way.
 - Run `npm run lint`, `npm run typecheck` and `npm test` before you open the pull request. A
-  commit runs them too. The pull request runs them again on Node.js 26, and runs the tests on
-  each older version Node.js still supports, on Linux. Neither the operating system nor the
+  commit formats the files with Prettier, and runs the first two. The pull request runs all three
+  again on Node.js 26, with `npm run format:check`, which fails on a file Prettier would change,
+  and runs the tests on each older version Node.js still supports, on Linux. Neither the operating system nor the
   processor can change what areacodes does, so the tests run on Linux x64 only; the comment
   at the top of `.github/workflows/ci.yml` says why.
 - Add tests with your change. `npm test` fails when coverage is below 100% of lines, branches,
