@@ -40,6 +40,10 @@ const loads = {
   styles: z.array(asset).optional(),
 };
 const https = z.url({ protocol: /^https$/u });
+const link = line.refine(
+  isLink,
+  'a path that starts with /, or an address that starts with https://',
+);
 
 const projectFields = {
   schema: z.literal(2),
@@ -59,6 +63,10 @@ const projectFields = {
   first_released: z.int().optional(),
   requirements: z.record(line, line).optional(),
   pages: z.array(line).refine(noneTwice, 'a page is listed twice').optional(),
+  badges: z
+    .array(z.strictObject({ text: line, picture: https, href: link }))
+    .min(1)
+    .optional(),
   ...loads,
 };
 
@@ -90,10 +98,7 @@ export const Overview = z.strictObject({
         .array(
           z.strictObject({
             text: line,
-            href: line.refine(
-              isLink,
-              'a path that starts with /, or an address that starts with https://',
-            ),
+            href: link,
             primary: z.boolean().optional(),
           }),
         )

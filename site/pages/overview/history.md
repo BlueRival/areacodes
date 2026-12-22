@@ -1,3 +1,7 @@
+## 1.0.44 - 2026-12-22
+
+- The page on bluerival.com shows the badges of the README.
+
 ## 1.0.43 - 2026-12-22
 
 - Internal: CI fails on a file that Prettier would change.

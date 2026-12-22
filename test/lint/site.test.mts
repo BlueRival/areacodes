@@ -1,9 +1,11 @@
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { scratchIn } from '../../.github/scripts/scratch.mts';
+import { parseDocument } from 'yaml';
+import { Project } from '../../lint/site-schema.mts';
 import { readSite, siteProblems } from '../../lint/site.mts';
 
 const scratch = scratchIn(tmpdir());
@@ -45,6 +47,12 @@ const VALID: ReadonlyMap<string, string> = new Map([
   ],
 ]);
 
+const README = fileURLToPath(new URL('../../README.md', import.meta.url));
+
+// The badges of a README: the lines that hold only a picture inside a link.
+const BADGE =
+  /^\[!\[(?<text>[^\]]+)\]\((?<picture>[^)]+)\)\]\((?<href>[^)]+)\)$/gmu;
+
 const PAGE = 'pages/overview/page.yaml';
 const POINTS = 'pages/overview/overview.md';
 const EXAMPLE = 'pages/overview/examples/example.md';
@@ -82,6 +90,18 @@ describe('site/, checked against the specification of the website', () => {
     const { files, problems } = readSite(SITE);
     expect(problems).toEqual([]);
     expect(siteProblems(files)).toEqual([]);
+  });
+
+  it('lists the badges of the README, in its order', () => {
+    const { files } = readSite(SITE);
+    const project = Project.parse(
+      parseDocument(files.get('project.yaml') ?? '').toJS(),
+    );
+    const badges = [...readFileSync(README, 'utf8').matchAll(BADGE)].map(
+      ({ groups }) => ({ ...groups }),
+    );
+    expect(badges.length).toBeGreaterThan(0);
+    expect(project.badges).toEqual(badges);
   });
 
   it('finds no problem in a folder that keeps every rule', () => {
@@ -125,6 +145,28 @@ describe('site/, checked against the specification of the website', () => {
       'needs its page.yaml',
     ],
     // Section 3: project.yaml.
+    ['an empty list of badges', withProject('badges: []'), 'badges'],
+    [
+      'a badge without its text',
+      withProject(
+        'badges: [{ picture: https://example.com/a.svg, href: https://example.com }]',
+      ),
+      'badges',
+    ],
+    [
+      'a badge with a picture from public/',
+      withProject(
+        'badges: [{ text: CI, picture: ci.svg, href: https://example.com }]',
+      ),
+      'badges',
+    ],
+    [
+      'a badge with a link that is no address',
+      withProject(
+        'badges: [{ text: CI, picture: https://example.com/a.svg, href: ci }]',
+      ),
+      'badges',
+    ],
     [
       'YAML that does not parse',
       withProject('pronounced: [x'),
