@@ -1,3 +1,7 @@
+## 1.0.43 - 2026-12-22
+
+- Internal: CI fails on a file that Prettier would change.
+
 ## 1.0.42 - 2026-12-21
 
 - Internal: the data update keeps toll-free codes without a country when the source names one.

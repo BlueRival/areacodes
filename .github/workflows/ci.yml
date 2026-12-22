@@ -1,9 +1,9 @@
 name: CI
 
 # On every pull request. areacodes is worked on with the latest LTS version of Node.js, which
-# .nvmrc names: lint, the type check and the build run on that version only. The tests run
-# on that version, on each older version that Node.js still supports, and on the oldest
-# version of each line that package.json allows.
+# .nvmrc names: the format check, lint, the type check and the build run on that version only.
+# The tests run on that version, on each older version that Node.js still supports, and on the
+# oldest version of each line that package.json allows.
 #
 # Systems and processors: Linux x64 only (rule F6 of the BlueRival OSS standard). Neither can
 # change whether areacodes works: the library is plain JavaScript held in memory, with no
@@ -63,6 +63,9 @@ jobs:
         env:
           NODE: ${{ matrix.node }}
         run: test "$(cat .nvmrc)" = "$NODE"
+      # The pre-commit hook formats the files. This refuses a commit made without the hook.
+      - if: matrix.latest_lts
+        run: npm run format:check
       - if: matrix.latest_lts
         run: npm run lint
       - if: matrix.latest_lts
