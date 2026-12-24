@@ -1,6 +1,6 @@
 // Measures the health of the project, prints each metric next to the value recorded in
-// metrics.json, and fails when one is worse than recorded: coverage or the Best Practices
-// percentage lower; lint diagnostics or open vulnerabilities higher; or a
+// metrics.json, and fails when one is worse than recorded: coverage lower; lint
+// diagnostics or open vulnerabilities higher; or a
 // hot path more than 25% slower than the latest release. The size of the package has a ceiling instead (L7 of the
 // BlueRival open-source standard): it may grow with features and fixes, and fails only above
 // 125% of the median size of the comparable packages that metrics.json names. Compare again,
@@ -12,7 +12,7 @@
 // not worth recording. The run time of the tests,
 // the Scorecard score and the release time are reported and fail nothing. With --update the measured values are
 // written to the file, with the ceiling of the comparable packages.
-// The Scorecard score, the Best Practices percentage, the release time and the latest
+// The Scorecard score, the release time and the latest
 // release come from the network, so only this command reads them; test/bin/metrics.test.mts runs the comparison
 // and the readers of each source on made-up output.
 
@@ -42,7 +42,6 @@ const Metrics = z
     lintDiagnostics: z.number(),
     vulnerabilities: z.number(),
     scorecardScore: z.number(),
-    bestPracticesPercent: z.number(),
     releaseMinutes: z.number(),
   })
   .readonly();
@@ -54,11 +53,7 @@ type Name = z.infer<typeof Name>;
 // The metrics that may never go down, and those that may never go up. The others are records.
 // The Scorecard score is a record: it moves with past merges, so a pull request can neither
 // cause nor repair a change of it.
-const MAY_NOT_FALL: readonly Name[] = [
-  'lineCoverage',
-  'branchCoverage',
-  'bestPracticesPercent',
-];
+const MAY_NOT_FALL: readonly Name[] = ['lineCoverage', 'branchCoverage'];
 const MAY_NOT_RISE: readonly Name[] = ['lintDiagnostics', 'vulnerabilities'];
 // The hot paths: each may take up to SLOWER_ALLOWED times the time of the latest release,
 // measured on the same machine in turns with the build, and fails beyond it. The allowance
@@ -185,7 +180,6 @@ const Audit = z.object({
 });
 const Scorecard = z.object({ score: z.number() });
 // The API names its fields in snake case; the computed key keeps that name as data.
-const BestPractices = z.array(z.object({ ['tiered_percentage']: z.number() }));
 const PublishTimes = z.record(z.string(), z.string());
 const Pulls = z.array(
   z.object({ mergedAt: z.string().nullable(), mergeCommit: z.string() }),
@@ -238,12 +232,6 @@ export function vulnerabilities(output: string): number {
 /** The score in a result of the Scorecard API. */
 export function scorecardScore(output: string): number {
   return Scorecard.parse(JSON.parse(output)).score;
-}
-
-/** The percentage of the project found by the Best Practices API, 0 when none is. */
-export function bestPracticesPercent(output: string): number {
-  const [project] = BestPractices.parse(JSON.parse(output));
-  return project === undefined ? 0 : project.tiered_percentage;
 }
 
 /** The whole minutes from one time to a later one. */
@@ -406,25 +394,16 @@ function measureReleaseMinutes(): number {
 
 type Health = Pick<
   Metrics,
-  | 'lintDiagnostics'
-  | 'vulnerabilities'
-  | 'scorecardScore'
-  | 'bestPracticesPercent'
+  'lintDiagnostics' | 'vulnerabilities' | 'scorecardScore'
 >;
 
 async function measureHealth(): Promise<Health> {
   const oxlint = join(root, 'node_modules', '.bin', 'oxlint');
-  const github = `https://github.com/${repo}`;
   return {
     lintDiagnostics: lintDiagnostics(outputOf(oxlint, ['--format', 'json'])),
     vulnerabilities: vulnerabilities(outputOf('npm', ['audit', '--json'])),
     scorecardScore: scorecardScore(
       await fetchText(`https://api.scorecard.dev/projects/github.com/${repo}`),
-    ),
-    bestPracticesPercent: bestPracticesPercent(
-      await fetchText(
-        `https://www.bestpractices.dev/projects.json?url=${github}`,
-      ),
     ),
   };
 }

@@ -71,12 +71,11 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - the time of each hot path, from `npm run bench`: `lookup` of a phone number, `find`
     with a query, and `nearest` to a point;
   - lint diagnostics and open vulnerabilities (`npm audit`);
-  - the OpenSSF Scorecard score and the OpenSSF Best Practices percentage (0 until the
-    project is registered);
+  - the OpenSSF Scorecard score;
   - the minutes from the merge of the latest release into `main` to that version being on
     npm.
 
-  It fails when coverage or the Best Practices percentage is lower,
+  It fails when coverage is lower,
   when there are more lint diagnostics or vulnerabilities, when a hot path is more than 25%
   slower than in the latest release, or when the package is larger than its ceiling. The
   time of a hot path depends on the machine, so `npm run metrics` downloads the latest

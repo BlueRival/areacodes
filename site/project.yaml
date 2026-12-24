@@ -25,9 +25,6 @@ badges:
   - text: OpenSSF Scorecard
     picture: https://api.scorecard.dev/projects/github.com/BlueRival/areacodes/badge
     href: https://scorecard.dev/viewer/?uri=github.com/BlueRival/areacodes
-  - text: OpenSSF Best Practices
-    picture: https://www.bestpractices.dev/projects/18646/badge
-    href: https://www.bestpractices.dev/projects/18646
   - text: Socket Badge
     picture: https://badge.socket.dev/npm/package/areacodes
     href: https://badge.socket.dev/npm/package/areacodes
