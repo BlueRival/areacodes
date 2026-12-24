@@ -77,7 +77,7 @@ describe('compareAreaCodes', () => {
         'Changed (0): none',
         'Geographic codes with no location (1): 311',
         '',
-        'This update is safe: it removes no area code and changes 0% of the records. It waits for an admin to approve it.',
+        'This update is safe: it removes no area code and changes 0% of the records. It is released once every check passes.',
       ].join('\n'),
     );
   });

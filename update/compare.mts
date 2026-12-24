@@ -28,7 +28,7 @@ function verdict(
   maxShare: number,
 ): string {
   if (removed.length === 0 && share <= maxShare) {
-    return `This update is safe: it removes no area code and changes ${percent(share)} of the records. It waits for an admin to approve it.`;
+    return `This update is safe: it removes no area code and changes ${percent(share)} of the records. It is released once every check passes.`;
   }
   const reasons = [
     ...(removed.length > 0 ? ['it removes area codes'] : []),

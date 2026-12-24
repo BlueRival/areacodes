@@ -42,5 +42,6 @@
   "outside": ["sonarcloud", "socket"],
   "testTimeMinutes": 7,
   "releaseTimeMinutes": 6,
+  "approvedUpdates": ["update-data"],
   "tell": ["website"]
 }

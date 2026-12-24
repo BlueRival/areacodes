@@ -21,7 +21,8 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
 - Every pull request has exactly one `change_scope:` line (`revision`, `minor` or `major`) and a `## Change log`
   section. Never set the version in `package.json` or write `CHANGELOG.md` by hand: the release queue does both.
 - Only an organization admin's approval puts a pull request in the release queue. An agent may review and comment,
-  never approve.
+  never approve. The one exception is a safe weekly data update: its code was approved when it was merged, so the
+  release bot puts it in the queue (CONTRIBUTING.md, "Data update").
 - Text that users read (README, messages, errors) is plain and direct, in plain ASCII.
 
 ## Read before the work

@@ -8,7 +8,8 @@ are in the shared workflow, https://github.com/BlueRival/.github-oss; a fault in
    `major`. Never set the version in `package.json`: the release bot does.
 2. An admin approves the head commit: an approving review, the label `release` on the admin's own
    pull request, or `gh workflow run release.yml -f pull_request=<number>`. The queue then merges
-   it once every required check passes. A draft waits until it is marked ready.
+   it once every required check passes. A draft waits until it is marked ready. A safe weekly data
+   update enters the queue without this step.
 3. The merge tags the commit, and the tag publishes to npm with provenance and creates the
    GitHub release. Check it with
    `gh attestation verify areacodes-<version>.tgz --repo BlueRival/areacodes --signer-repo BlueRival/.github-oss`.

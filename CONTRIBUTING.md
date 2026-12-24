@@ -107,10 +107,11 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
 The sources of the data are listed in [Data](README.md#data) in the README.
 
 Every week a GitHub workflow runs the update. When the data changed, it opens a pull request
-with the new data, the web page's map and counts drawn from it, and the summary of the change, and merging that pull request publishes a new revision. Like
-every pull request, it merges only once an admin approves it (see [Releases](#releases)). An update that
-removes no area code and changes at most 10% of the records is safe, and opens ready for that
-approval.
+with the new data, the web page's map and counts drawn from it, and the summary of the change, and merging that pull request publishes a new revision.
+
+An update that removes no area code and changes at most 10% of the records is safe. An admin
+approved the code that makes it when that code was merged, so it needs no new approval: the
+release bot puts it in the release queue, which merges it once every required check passes.
 
 Any other update opens as a draft. A maintainer compares the summary with the sources, and
 marks the pull request ready when the change is right; it then waits for an admin's approval
@@ -136,7 +137,8 @@ admin decides what merges into `main`, and the release bot does the merging.
 - GitHub does not let an author approve their own pull request. An admin puts their own pull request in the release
   queue with the label `release`, or by running the queue by hand.
 - The release queue admits a pull request only on one of those approvals, checked against the admin role at that
-  moment. The write role is not enough, and the bot never admits its own work.
+  moment. The write role is not enough. The bot admits none of its own work except a safe
+  [data update](#data-update) that it opened, pushed and labeled itself.
 - The bot merges through a bypass that works only on pull requests: it never pushes to `main`, and it never merges
   past a failing or missing check.
 
@@ -155,7 +157,8 @@ commit of the shared workflow that areacodes uses.
 2. The description has a section `## Change log`: a list with one item for each thing a user of areacodes would notice. A
    change with nothing for users has one item that starts with `Internal:`. A description without the section, or
    with an empty one, fails the check `Description`.
-3. A pull request enters the release queue only when an admin approves its current head commit. Passing checks alone
+3. A pull request, other than a safe [data update](#data-update), enters the release queue only when an admin approves
+   its current head commit. Passing checks alone
    never merge anything. An admin approves a pull request in one of three ways:
    - an approving review on GitHub;
    - the label `release`, for a pull request the admin opened, because GitHub does not let the author of a pull
@@ -206,5 +209,5 @@ A pull request from Dependabot needs no scope line and no change log. It counts 
 item is `Internal:` followed by its title. Like every pull request, it waits for an admin's approval.
 
 The weekly data update (see [Data update](#data-update)) opens its pull request with `change_scope: revision` and one change log item.
-Like every pull request, it waits for an admin's approval. An update that the limits of `update/config.json` do not
-allow opens as a draft.
+A safe update enters the queue by itself. An update that the limits of `update/config.json` do not allow opens as a
+draft and waits for an admin's approval.
