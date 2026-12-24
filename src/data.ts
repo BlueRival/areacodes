@@ -1,7 +1,7 @@
 // The area codes of the North American Numbering Plan, one row each (rows.ts). The update tool
 // writes this file from public sources. Review a change to it like any other change.
 //
-// Sources: the NANPA NPA and rate center reports (https://www.nationalnanpa.com), the CNAC
+// Sources: the NANPA NPA and rate center reports (https://www.nanpa.com), the CNAC
 // central office code report (https://www.cnac.ca), and the place names and locations of
 // GeoNames (https://www.geonames.org), licensed under CC BY 4.0
 // (https://creativecommons.org/licenses/by/4.0/).

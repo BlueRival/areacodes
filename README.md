@@ -208,7 +208,7 @@ a limit. Its `name` is `'InvalidInputError'`, and its message says what was wron
 The dataset is built from public sources:
 
 - The area codes, their type, country, state or province, and overlays: the NPA report of the North American
-  Numbering Plan Administrator (https://www.nationalnanpa.com).
+  Numbering Plan Administrator (https://www.nanpa.com).
 - The places each code serves: the rate centers of the NANPA rate center report for the United States and its
   territories, and the exchange areas of the central office code report of the Canadian Numbering Administrator
   (https://www.cnac.ca) for Canada.
