@@ -3,7 +3,6 @@
 <img src="https://bluerival.com/oss/areacodes/_assets/_mascot/icon_center_300.png" alt="The areacodes bison" width="180" align="right">
 
 [![Release](https://github.com/BlueRival/areacodes/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/areacodes/actions/workflows/release.yml)
-[![Security](https://github.com/BlueRival/areacodes/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/BlueRival/areacodes/actions/workflows/security.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/areacodes/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/areacodes)
 [![npm](https://img.shields.io/npm/v/areacodes)](https://www.npmjs.com/package/areacodes)
 [![Socket Badge](https://badge.socket.dev/npm/package/areacodes)](https://badge.socket.dev/npm/package/areacodes)

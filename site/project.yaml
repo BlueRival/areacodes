@@ -16,9 +16,6 @@ badges:
   - text: Release
     picture: https://github.com/BlueRival/areacodes/actions/workflows/release.yml/badge.svg
     href: https://github.com/BlueRival/areacodes/actions/workflows/release.yml
-  - text: Security
-    picture: https://github.com/BlueRival/areacodes/actions/workflows/security.yml/badge.svg?branch=main
-    href: https://github.com/BlueRival/areacodes/actions/workflows/security.yml
   - text: OpenSSF Scorecard
     picture: https://api.scorecard.dev/projects/github.com/BlueRival/areacodes/badge
     href: https://scorecard.dev/viewer/?uri=github.com/BlueRival/areacodes

@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'vitest';
-import {
-  packProblems,
-  type PackManifest,
-} from '../../.github/scripts/pack-rules.mts';
+import { packProblems, type PackManifest } from '../../bin/pack-rules.mts';
 
 const MANIFEST: PackManifest = {
   files: ['dist', 'LICENSE', 'README.md'],

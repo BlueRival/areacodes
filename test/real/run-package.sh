@@ -1,8 +1,8 @@
 #!/bin/sh
 # A real run of a packed package: installs it as a user gets it (install-package.sh), loads it
 # with require and with import, and runs the examples of the website with it. npm run test:real
-# runs it on the package it just packed; real.yml runs it on each version of Node.js, on the
-# package packed once.
+# runs it on the package it just packed; every pull request runs it on each version of Node.js
+# that .github/pipeline.json names, on the package packed once.
 #
 #   sh test/real/run-package.sh <packed package, areacodes-<version>.tgz>
 

@@ -22,7 +22,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { scratchIn } from '../../.github/scripts/scratch.mts';
+import { scratchIn } from '../scratch.mts';
 
 const EXAMPLES = fileURLToPath(
   new URL('../../site/pages/overview/examples/', import.meta.url),
