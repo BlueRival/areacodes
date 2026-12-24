@@ -1,3 +1,7 @@
+## 1.0.51 - 2026-12-24
+
+- Internal: The data update reads a very long place name in a fraction of the time.
+
 ## 1.0.50 - 2026-12-24
 
 - Fixed: the link to the North American Numbering Plan Administrator in the README.
