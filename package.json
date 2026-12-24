@@ -1,6 +1,6 @@
 {
   "name": "areacodes",
-  "version": "1.0.48",
+  "version": "1.0.49",
   "description": "The area codes of the North American Numbering Plan, in memory: look up a phone number, find codes by place, sort them by distance from a point, or take the whole dataset. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [
