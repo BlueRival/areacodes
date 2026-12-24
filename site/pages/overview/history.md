@@ -1,3 +1,7 @@
+## 1.0.46 - 2026-12-24
+
+- The area code data is updated from its sources. change_scope: revision
+
 ## 1.0.45 - 2026-12-22
 
 - Internal: Socket scans the dependency changes of every pull request.
