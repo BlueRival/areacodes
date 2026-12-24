@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.52 - 2026-12-24
+
+- Internal: Bump actions/create-github-app-token from 3.4.0 to 3.5.0
+
 ## 1.0.51 - 2026-12-24
 
 - Internal: The data update reads a very long place name in a fraction of the time.
