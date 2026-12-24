@@ -75,7 +75,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   - the minutes from the merge of the latest release into `main` to that version being on
     npm.
 
-  It fails when coverage, the Scorecard score or the Best Practices percentage is lower,
+  It fails when coverage or the Best Practices percentage is lower,
   when there are more lint diagnostics or vulnerabilities, when a hot path is more than 25%
   slower than in the latest release, or when the package is larger than its ceiling. The
   time of a hot path depends on the machine, so `npm run metrics` downloads the latest
@@ -85,7 +85,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   data, up to the ceiling: 125% of the median size of the comparable packages that
   `metrics.json` names, each with why it compares. Sizes are npm's unpacked size. The list is
   checked again at each major release and when areacodes adds a feature those packages
-  lack. The run time of the tests and the release time are reported only. When a value
+  lack. The run time of the tests, the Scorecard score and the release time are reported only. When a value
   changed, run `npm run metrics -- --update` and commit `metrics.json`; a pull request that
   records a worse value says why. The pull request runs it on Node.js 26.
 

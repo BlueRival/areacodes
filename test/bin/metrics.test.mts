@@ -54,7 +54,6 @@ describe('compare', () => {
   it.each([
     ['lineCoverage', 99.5],
     ['branchCoverage', 90],
-    ['scorecardScore', 7.7],
     ['bestPracticesPercent', 99],
   ] as const)('fails when %s is lower, at %d', (name, value) => {
     expect(compare(RECORDED, { ...RECORDED, [name]: value }, LIMITS)).toEqual({
@@ -82,6 +81,7 @@ describe('compare', () => {
     ['codeBytes', 3001],
     ['codeBytes', 2999],
     ['scorecardScore', 8],
+    ['scorecardScore', 0],
     ['releaseMinutes', 50],
   ] as const)('only reports %s when it changes to %d', (name, value) => {
     expect(compare(RECORDED, { ...RECORDED, [name]: value }, LIMITS)).toEqual({
