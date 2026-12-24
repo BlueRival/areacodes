@@ -18,27 +18,27 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   that version only. Older versions are used for one thing: testing that areacodes still runs
   on them. `engines` in `package.json` says which versions those are. From the day a newer LTS
   version exists than the one `.nvmrc` names, every pull request fails until areacodes is moved
-  to it. `.github/workflows/ci.yml` says how.
+  to it. `.agents/add-a-node-line.md` says how.
 - The source is TypeScript, in `src`. `npm run build` compiles it into `dist`, which is what the
   package publishes. `dist` is not in git. `src/data.ts` is written by `npm run update` and is
   not edited by hand: see [Data update](#data-update).
-- The update is in `update`, and the scripts in `bin`, `lint` and `.github/scripts` are
-  TypeScript too. Node.js runs them as they are, with no build before them. The scripts in
-  `.github/scripts` do what [Releases](#releases) describes.
+- The update is in `update`, and the scripts in `bin` and `lint` are TypeScript too.
+  Node.js runs them as they are, with no build before them.
 - The published package has no dependencies, and stays that way.
 - Run `npm run lint`, `npm run typecheck` and `npm test` before you open the pull request. A
   commit formats the files with Prettier, and runs the first two. The pull request runs all three
   again on Node.js 26, with `npm run format:check`, which fails on a file Prettier would change,
   and runs the tests on each older version Node.js still supports, on Linux. Neither the operating system nor the
-  processor can change what areacodes does, so the tests run on Linux x64 only; the comment
-  at the top of `.github/workflows/ci.yml` says why.
+  processor can change whether areacodes works: the library is plain JavaScript held in memory, with no
+  file system, processes, signals, paths, network or native code. So the tests run on Linux x64 only. No
+  browser is tested, because areacodes does not claim browser support. `.github/pipeline.json` lists the
+  commands and the versions.
 - Add tests with your change. `npm test` fails when coverage is below 100% of lines, branches,
   functions and statements. The tests never reach the network: every source of the update is a
   mock. Where the tests are:
   - `test/unit`: the library.
   - `test/update`: the update, with mocks for every source.
   - `test/lint`: the lint rules of our own, and the check of the folder `site`.
-  - `test/release`: the scripts of the release.
   - `test/bin`: the scripts in `bin`.
   - `test/consumer`: the types as a user of the package sees them. `npm run typecheck:package`
     builds the package and checks them, once loaded with `require` and once with `import`. It
@@ -94,7 +94,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
 - `npm run bench` measures the speed of the library on your machine.
 - Code style and patterns must conform to `.oxlintrc.json` and to Prettier. The lint covers
   every JavaScript and TypeScript file, and limits how long, how branched and how hard to
-  follow a function in `src`, `update`, `lint`, `bin` and `.github/scripts` may be. The lint
+  follow a function in `src`, `update`, `lint` and `bin` may be. The lint
   rules of our own are in `lint/rules.mts`. `npm run lint` builds the package first.
 - No `any`, no `unknown`, no type assertion, no `!` after a value, and no function that calls
   itself. `npm run lint` fails on each of them.
@@ -140,9 +140,12 @@ admin decides what merges into `main`, and the release bot does the merging.
 - The bot merges through a bypass that works only on pull requests: it never pushes to `main`, and it never merges
   past a failing or missing check.
 
-Each GitHub release has the entries of its version from `CHANGELOG.md` as its notes, and the package exactly as npm
-has it, with its build provenance signed through Sigstore: which workflow built it, from which commit. To check that a package was built by the release workflow of this repository:
-`gh attestation verify areacodes-<version>.tgz --repo BlueRival/areacodes`.
+`CHANGELOG.md` has the entries of every version. Each GitHub release has the package exactly as npm has it, with its build provenance signed through Sigstore: which workflow built it, from which commit. The shared workflow signs, so to check a package:
+`gh attestation verify areacodes-<version>.tgz --repo BlueRival/areacodes --signer-repo BlueRival/.github-oss`.
+
+The steps are in the workflow that BlueRival's open-source projects share, https://github.com/BlueRival/.github-oss.
+`.github/pipeline.json` holds what is particular to areacodes, and `.github/workflows/release.yml` names the exact
+commit of the shared workflow that areacodes uses.
 
 1. The pull request description has one line that states the scope of the change:
    - `change_scope: revision` for a fix, a data update, or a change users do not notice. 1.2.3 becomes
@@ -151,13 +154,13 @@ has it, with its build provenance signed through Sigstore: which workflow built 
    - `change_scope: major` for a change that can break existing code. 1.2.3 becomes 2.0.0.
 2. The description has a section `## Change log`: a list with one item for each thing a user of areacodes would notice. A
    change with nothing for users has one item that starts with `Internal:`. A description without the section, or
-   with an empty one, fails the Change log check, which also shows the version a merge now would get.
+   with an empty one, fails the check `Description`.
 3. A pull request enters the release queue only when an admin approves its current head commit. Passing checks alone
    never merge anything. An admin approves a pull request in one of three ways:
    - an approving review on GitHub;
    - the label `release`, for a pull request the admin opened, because GitHub does not let the author of a pull
-     request approve it;
-   - Actions, Release queue, Run workflow, or `gh workflow run release-queue.yml -f pull_request=<number>`.
+     request approve it. The label does not count on a pull request from a fork;
+   - Actions, Release, Run workflow, or `gh workflow run release.yml -f pull_request=<number>`.
 
    A push after the approval needs a new approval. Pull requests are merged one at a time, in the order they were
    approved. At its turn, the queue puts the branch on top of `main` as it is then, and adds one commit last. That
@@ -168,28 +171,27 @@ has it, with its build provenance signed through Sigstore: which workflow built 
 
 4. Lint and the type check run on the latest LTS version of Node.js. The tests run on each supported version, on Linux
    x64. So does a real run: the package is built and packed once, on the latest LTS version, as it is published. That
-   one package is then installed and run on each supported version. Every check that a pull request runs has to pass before the merge: lint, the type
-   check, the tests, the real runs, CodeQL, the dependency review, npm audit and Socket. Before the package is published, the
-   release packs it from the tag. When the tag has the same code as the commit whose checks passed, and the package
-   is the same, byte for byte, as the one those real runs installed, that package is published. Otherwise the real
-   runs are repeated with the package built from the tag. The last job of CI writes into the summary of the
-   run how long the run took, against the limit in `.github/test-time.json`. Over the limit is a warning, not a
-   failure.
-5. The queue marks that commit with the check `Version`, waits until the required checks pass, and the release bot
-   merges the pull request. Only then does the next pull request get its turn. Two rule sets guard `main`. The rule
-   set `main` requires every check, `Version` among them, which only the queue sets, so nothing reaches `main` outside
-   the queue. The rule set `main review` requires a review from a code owner (`.github/CODEOWNERS`); the release bot
-   may skip that one rule, on a pull request only, because the admin's approval let the pull request into the queue. A
+   one package is then installed and run on each supported version. Every check has to pass before the merge: lint, the
+   type check, the tests, the real runs, CodeQL, SonarQube Cloud, Socket, the dependency review and npm audit. When the
+   service of SonarQube Cloud or Socket is down, the queue merges without its result, and opens an issue to read it
+   later. The summary of the run says how long the checks took, against the limit in `.github/pipeline.json`. Over the
+   limit is a warning, not a failure.
+5. The queue marks that commit with the checks `Version` and `Outside checks`, which only the queue sets, waits until
+   the required checks pass, and the release bot merges the pull request. Only then does the next pull request get its
+   turn. Two rule sets guard `main`. The rule set `main` requires every check, so nothing reaches `main` outside the
+   queue. The rule set `main review` requires a review from a code owner (`.github/CODEOWNERS`); the release bot may
+   skip that one rule, on a pull request only, because the admin's approval let the pull request into the queue. A
    failed check, or a push to the branch, ends the turn; the pull request needs a new approval. A check that failed
-   before that new approval is run again once, and the new result counts. The queue runs its own code from `main`
-   only, never code from the pull request. The queue cannot push to a fork, so for a pull request
-   from a fork it pushes the approved commit, with its version commit, to the branch `fork/<number>` of this
-   repository, merges a pull request from that branch, and closes the fork's pull request with a link to it.
-6. Merging tags the commit `v<version>`, and the tag publishes the package to npm and creates the GitHub release.
-   Releases run one at a time, in the order of their tags. When GitHub cancels a job of a release or of CI because no
-   runner took it, the Re-run workflow runs the failed jobs again, up to 3 attempts of the run in all. A release that
-   fails for any other reason is run again by hand: Actions, Release, Run workflow, or
-   `gh workflow run release.yml -f tag=v<version>`. A release finishes only once npm shows its version.
+   before that new approval is run again once, and the new result counts. The queue never runs code from the pull
+   request. It cannot push to a fork, so for a pull request from a fork it pushes the approved commit, with its version
+   commit, to the branch `fork/<number>` of this repository, merges a pull request from that branch, and closes the
+   fork's pull request with a link to it.
+6. Merging tags the commit `v<version>`, and the tag publishes the package to npm and creates the GitHub release. The
+   release packs the package from the tag, and publishes it only when it is the same, byte for byte, as the one the
+   real runs installed. Releases run one at a time, in the order of their tags. When GitHub cancels a job because no
+   runner took it, the failed jobs run again, up to 3 attempts in all. A release that fails for any other reason opens
+   an issue, and is run again by hand: Actions, Release, Run workflow, or `gh workflow run release.yml -f tag=v<version>`.
+   A release finishes only once npm shows its version.
    A release publishes nothing unless:
    - the tagged commit is the merge commit of a pull request into `main`, or into `main_v<major>` for an older major
      line, and that branch's history holds it. Only the release bot may create, move or delete a `v*` tag;

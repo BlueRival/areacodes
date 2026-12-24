@@ -180,14 +180,7 @@
     {
       // How large and how branched a unit may be: of the library, of a lint rule, of the
       // dataset updater, of a script, and of the script that does the real runs. Not of a test.
-      "files": [
-        "src/**",
-        "lint/**",
-        "update/**",
-        "bin/**",
-        ".github/scripts/**",
-        "test/real/*.mts"
-      ],
+      "files": ["src/**", "lint/**", "update/**", "bin/**", "test/real/*.mts"],
       "excludeFiles": ["test/real/*.test.mts"],
       "rules": {
         "complexity": ["error", { "max": 8 }],

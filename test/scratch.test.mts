@@ -9,7 +9,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, sep } from 'node:path';
 import { describe, it } from 'vitest';
-import { scratchIn } from '../../.github/scripts/scratch.mts';
+import { scratchIn } from './scratch.mts';
 
 const scratch = scratchIn(tmpdir());
 

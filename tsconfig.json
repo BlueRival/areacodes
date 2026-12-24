@@ -37,7 +37,6 @@
     "lint/**/*.mts",
     "update/**/*.mts",
     "bin/**/*.mts",
-    ".github/scripts/**/*.mts",
     "vitest.config.mts"
   ],
   // The consumer check (npm run typecheck:package) checks these against the packed package;

@@ -81,7 +81,7 @@
     "test-watch": "vitest",
     "test": "vitest run --coverage",
     "test:real": "rm -rf .real areacodes-*.tgz && npm pack --silent && sh test/real/run-package.sh areacodes-*.tgz",
-    "check:files": "MANIFEST=\"$(cat package.json)\" PACKED=\"$(tar -tzf areacodes-*.tgz)\" node .github/scripts/pack-files.mts",
+    "check:files": "MANIFEST=\"$(cat package.json)\" PACKED=\"$(tar -tzf areacodes-*.tgz)\" node bin/pack-files.mts",
     "prepack": "npm run build",
     "prepare": "husky",
     "bench": "npm run build && node bin/bench.mts",

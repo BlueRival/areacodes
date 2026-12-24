@@ -10,7 +10,7 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
 - The published library has no runtime dependencies.
 - Tests never reach the network.
 - Test first: write the test, see it fail, then make it pass. Coverage stays at 100%, and the time CI takes stays
-  under the limit in `.github/test-time.json`.
+  under `testTimeMinutes` in `.github/pipeline.json`.
 - No `any`, no `unknown`, no type assertion, no `!` after a value, no function that calls itself, and no comment that
   switches a lint rule or the type check off. A lint rule changes only in `.oxlintrc.json`.
 - Code returns new values and does not change its inputs. Side effects stay at the edges: the files and the network
