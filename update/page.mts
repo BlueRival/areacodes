@@ -15,7 +15,7 @@ interface Lettering {
   readonly group: string;
   readonly fontSize: number;
   readonly lineHeight: number;
-  /** From the bottom of a far place's box up to the last line of its name. */
+  /** From the bottom of a far place's box up to the last line of its name; below 0 is under it. */
   readonly rise: number;
   /** From Bermuda's dot down to its name. */
   readonly drop: number;
@@ -36,7 +36,7 @@ const PHONE: Lettering = {
   group: 'map-names-phone',
   fontSize: 32,
   lineHeight: 32,
-  rise: 0,
+  rise: -8,
   drop: 38,
   lines: view => view.phoneLabel,
 };
