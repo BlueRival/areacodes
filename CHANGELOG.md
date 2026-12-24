@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.59 - 2026-12-24
+
+- Internal: `CODEOWNERS` names the team that reviews every change by its new name.
+
 ## 1.0.58 - 2026-12-24
 
 - Changed: a safe weekly update of the data is released as soon as its checks pass.
