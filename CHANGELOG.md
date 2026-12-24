@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.47 - 2026-12-24
+
+- Internal: Releases come from the workflow that BlueRival's open-source projects share.
+
 ## 1.0.46 - 2026-12-24
 
 - The area code data is updated from its sources. change_scope: revision
