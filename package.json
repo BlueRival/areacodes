@@ -86,6 +86,7 @@
     "prepare": "husky",
     "bench": "npm run build && node bin/bench.mts",
     "page": "npm run build && node bin/page.mts",
+    "outline": "node bin/outline.mts",
     "update": "npm run build && node bin/update.mts",
     "metrics": "node bin/metrics.mts"
   },
