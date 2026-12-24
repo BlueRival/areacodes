@@ -97,8 +97,29 @@ describe('renderMap', () => {
     expect(covered).toEqual([]);
   });
 
+  it('names the same places larger, in place of the small names, on a screen as narrow as a phone', () => {
+    const map = renderMap([]);
+    expect(map).toContain(
+      '<style>.map-names-phone{display:none}@media (max-width:679px){.map-names{display:none}.map-names-phone{display:inline}}</style>',
+    );
+    const phone = map.slice(map.indexOf('<g class="map-names-phone"'));
+    const names = [...phone.matchAll(/<text[^>]*>(?<name>[^<]+)</gu)];
+    expect(names.map(({ groups }) => groups?.['name'])).toEqual([
+      'Alaska',
+      'Hawaii',
+      'Guam and',
+      'N. Marianas',
+      'Am. Samoa',
+      'Bermuda',
+    ]);
+    // The map is about 350 pixels wide on a phone: 32 units of its 1110 are 10 pixels.
+    expect(phone).toContain('font-size="32"');
+  });
+
   it('names each far place, and Bermuda, and draws no box around them', () => {
-    const names = [...renderMap([]).matchAll(/<text[^>]*>(?<name>[^<]+)</gu)];
+    const map = renderMap([]);
+    const wide = map.slice(0, map.indexOf('<g class="map-names-phone"'));
+    const names = [...wide.matchAll(/<text[^>]*>(?<name>[^<]+)</gu)];
     expect(names.map(({ groups }) => groups?.['name'])).toEqual([
       'Alaska',
       'Hawaii',
