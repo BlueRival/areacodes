@@ -5,7 +5,6 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   benchMicroseconds,
-  bestPracticesPercent,
   compare,
   fastest,
   lintDiagnostics,
@@ -31,7 +30,6 @@ const RECORDED: Metrics = {
   lintDiagnostics: 0,
   vulnerabilities: 0,
   scorecardScore: 7.8,
-  bestPracticesPercent: 100,
   releaseMinutes: 5,
 };
 const CEILING = 20_000;
@@ -54,7 +52,6 @@ describe('compare', () => {
   it.each([
     ['lineCoverage', 99.5],
     ['branchCoverage', 90],
-    ['bestPracticesPercent', 99],
   ] as const)('fails when %s is lower, at %d', (name, value) => {
     expect(compare(RECORDED, { ...RECORDED, [name]: value }, LIMITS)).toEqual({
       worse: [name],
@@ -280,15 +277,6 @@ describe('the readers of each source', () => {
   it('reads the Scorecard score', () => {
     const output = JSON.stringify({ date: '2026-12-17T19:15:14Z', score: 7.8 });
     expect(scorecardScore(output)).toBe(7.8);
-  });
-
-  it('reads the Best Practices percentage of the one project found', () => {
-    const output = '[{"badge_level":"passing","tiered_percentage":112}]';
-    expect(bestPracticesPercent(output)).toBe(112);
-  });
-
-  it('gives 0 when the project is not registered with Best Practices', () => {
-    expect(bestPracticesPercent('[]')).toBe(0);
   });
 
   it('reads the size of the package, and of the compiled code without the data', () => {
