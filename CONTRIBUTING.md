@@ -61,7 +61,8 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   and its lines that start with `// ` are what it prints. A pull request fails when a program
   prints anything else. The map and the counts on the page are made from the data by
   `npm run update`, and by `npm run page` with no update; `npm test` fails when they differ from
-  it.
+  it. The outline of the land on the map is `update/outline.mts`, made by `npm run outline` from
+  the public domain maps of Natural Earth; the top of `bin/outline.mts` names the files.
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;

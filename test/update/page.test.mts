@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { AREA_CODES } from '../../src/records.ts';
 import type { AreaCode, Location } from '../../src/types.ts';
+import { OUTLINE } from '../../update/outline.mts';
 import { renderMap, renderPoints } from '../../update/page.mts';
+import { isInside, partOf, project, VIEWS } from '../../update/projection.mts';
 
 const PAGE = new URL('../../site/pages/overview/', import.meta.url);
 
@@ -57,56 +59,101 @@ describe('renderMap', () => {
   });
 
   it('puts north at the top and east at the right', () => {
-    const [denver, alaska, barbados] = dots(
+    const [denver, north, barbados] = dots(
       renderMap([
         DENVER,
-        at('907', { latitude: 60.5, longitude: -149.4 }),
+        at('867', { latitude: 63.7, longitude: -110 }),
         at('246', { latitude: 13.2, longitude: -59.6 }),
       ]),
     );
-    expect(alaska?.x).toBeLessThan(denver?.x ?? 0);
-    expect(alaska?.y).toBeLessThan(denver?.y ?? 0);
+    expect(north?.x).toBeLessThan(denver?.x ?? 0);
+    expect(north?.y).toBeLessThan(denver?.y ?? 0);
     expect(barbados?.x).toBeGreaterThan(denver?.x ?? Infinity);
     expect(barbados?.y).toBeGreaterThan(denver?.y ?? Infinity);
   });
 
-  it('puts the islands of the Pacific in the box, with Guam west of Hawaii', () => {
-    const svg = renderMap([
-      at('671', { latitude: 13.4, longitude: 144.8 }),
-      at('808', { latitude: 21, longitude: -157.1 }),
-      at('684', { latitude: -14.1, longitude: -170.5 }),
-    ]);
-    const box = /<rect x="(\d+)" y="(\d+)" width="(\d+)" height="(\d+)"/u.exec(
-      svg,
-    );
-    const [left = 0, top = 0, width = 0, height = 0] = (box ?? [])
-      .slice(1)
-      .map(Number);
-    const [guam, hawaii, samoa] = dots(svg);
-    for (const dot of dots(svg)) {
-      expect(dot.x).toBeGreaterThan(left);
-      expect(dot.x).toBeLessThan(left + width);
-      expect(dot.y).toBeGreaterThan(top);
-      expect(dot.y).toBeLessThan(top + height);
-    }
-    expect(guam?.x).toBeLessThan(samoa?.x ?? 0);
-    expect(samoa?.x).toBeLessThan(hawaii?.x ?? 0);
-    expect(samoa?.y).toBeGreaterThan(hawaii?.y ?? Infinity);
+  it.each([
+    ['alaska', { latitude: 61.2, longitude: -149.9 }],
+    ['hawaii', { latitude: 21.3, longitude: -157.9 }],
+    ['marianas', { latitude: 13.4, longitude: 144.8 }],
+    ['samoa', { latitude: -14.3, longitude: -170.7 }],
+  ] as const)('puts %s in a box of its own', (part, location) => {
+    const [point] = dots(renderMap([at('999', location)]));
+    expect(partOf(location)).toBe(part);
+    expect(isInside(VIEWS[part].box, point ?? { x: 0, y: 0 }, 5)).toBe(true);
   });
 
-  it('puts no dot of the main map in the box', () => {
-    const svg = renderMap(
-      AREA_CODES.filter(
-        ({ region = '' }) => !['HI', 'GU', 'MP', 'AS'].includes(region),
-      ),
+  it('puts no dot of the main map in a box', () => {
+    const { main, ...far } = VIEWS;
+    const points = AREA_CODES.flatMap(({ location }) =>
+      location === undefined || partOf(location) !== 'main'
+        ? []
+        : [project(location, main)],
     );
-    expect(dots(svg).filter(({ x, y }) => x < 290 && y > 550)).toEqual([]);
+    const covered = points.filter(point =>
+      Object.values(far).some(({ box }) => isInside(box, point, -5)),
+    );
+    expect(points.length).toBeGreaterThan(400);
+    expect(covered).toEqual([]);
+  });
+
+  it('names each far place, and Bermuda, and draws no box around them', () => {
+    const names = [...renderMap([]).matchAll(/<text[^>]*>(?<name>[^<]+)</gu)];
+    expect(names.map(({ groups }) => groups?.['name'])).toEqual([
+      'Alaska',
+      'Hawaii',
+      'Guam and the Northern',
+      'Mariana Islands',
+      'American Samoa',
+      'Bermuda',
+    ]);
+    expect(renderMap([])).not.toContain('<rect');
+  });
+
+  it('draws the outline of the land once, fainter than the dots and behind them', () => {
+    const svg = renderMap([DENVER]);
+    expect(svg.match(/<path /gu)).toHaveLength(1);
+    expect(svg).toMatch(/<path [^>]*fill="none"[^>]*stroke-opacity="0\.35"/u);
+    expect(svg.indexOf('<path')).toBeLessThan(svg.indexOf('<circle'));
+    expect(svg.match(/M/gu)?.length).toBeGreaterThan(OUTLINE.length);
   });
 
   it('stops, and names the area code, when a location is off the map', () => {
     expect(() =>
       renderMap([DENVER, at('999', { latitude: 51.5, longitude: 0 })]),
     ).toThrow('Area code 999 is off the map of the web page');
+  });
+});
+
+describe('the outline of the land', () => {
+  it('has land in every part of the map', () => {
+    expect(new Set(OUTLINE.map(({ part }) => part))).toEqual(
+      new Set(Object.keys(VIEWS)),
+    );
+  });
+
+  it('keeps the land of a box inside the box', () => {
+    const outside = OUTLINE.filter(
+      ({ part, line }) =>
+        part !== 'main' &&
+        !line.every(([longitude, latitude]) =>
+          isInside(
+            VIEWS[part].box,
+            project({ latitude, longitude }, VIEWS[part]),
+            0,
+          ),
+        ),
+    );
+    expect(outside).toEqual([]);
+  });
+
+  // Four corners, where the borders of four states meet, ties the outline to the dots.
+  it('stands where the dots stand: a corner of Colorado is at 37 north, 109 west', () => {
+    const corner = OUTLINE.flatMap(({ line }) => line).filter(
+      ([longitude, latitude]) =>
+        Math.abs(longitude + 109.05) < 0.1 && Math.abs(latitude - 37) < 0.1,
+    );
+    expect(corner.length).toBeGreaterThan(0);
   });
 });
 
