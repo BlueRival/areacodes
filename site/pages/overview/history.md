@@ -1,3 +1,7 @@
+## 1.0.50 - 2026-12-24
+
+- Fixed: the link to the North American Numbering Plan Administrator in the README.
+
 ## 1.0.49 - 2026-12-24
 
 - Internal: The README shows the coverage, quality gate and OpenSSF Best Practices badges, and no longer the npm version and license badges.
