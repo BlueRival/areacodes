@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.58 - 2026-12-24
+
+- Changed: a safe weekly update of the data is released as soon as its checks pass.
+
 ## 1.0.57 - 2026-12-24
 
 - Fixed: The names on the map of the web page can be read on a phone.

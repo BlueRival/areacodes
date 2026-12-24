@@ -3,15 +3,15 @@
   "branchCoverage": 100,
   "testCount": 364,
   "testSeconds": 0.5,
-  "packageBytes": 82946,
+  "packageBytes": 83075,
   "codeBytes": 17953,
-  "lookupMicroseconds": 0.27,
-  "findMicroseconds": 6.18,
-  "nearestMicroseconds": 69.76,
+  "lookupMicroseconds": 0.26,
+  "findMicroseconds": 6.15,
+  "nearestMicroseconds": 70.75,
   "lintDiagnostics": 0,
   "vulnerabilities": 0,
   "scorecardScore": 9.7,
-  "releaseMinutes": 3,
+  "releaseMinutes": 4,
   "size": {
     "comparablePackages": [
       {

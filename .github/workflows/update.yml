@@ -3,12 +3,13 @@ name: Update
 # Once a week the area code data is built again from its sources (npm run update), and with it
 # the map and the counts of the web page. When it
 # changed, the release bot opens a pull request with the summary of the change, its change
-# log entry and change_scope: revision. Like every pull request, it merges, and releases a
-# new revision, only once an admin approves it (release.yml). See "Data update" in CONTRIBUTING.md.
+# log entry and change_scope: revision. See "Data update" in CONTRIBUTING.md.
 #
 # An update that removes no area code and changes at most the share of records that
-# update/config.json allows opens ready for that approval. Any other update opens as a
-# draft, to be looked at closely first. It can also be started by hand: Actions, Update, Run
+# update/config.json allows is safe. An admin approved the code that makes it, so it needs no
+# new approval: the bot puts the label "release" on it, and the release queue releases it once
+# every check passes ("approvedUpdates" in .github/pipeline.json). Any other update opens as a
+# draft, to be looked at closely first, and is released only once an admin approves it. It can also be started by hand: Actions, Update, Run
 # workflow, or
 #   gh workflow run update.yml
 on:
@@ -85,8 +86,7 @@ jobs:
             --json number,isDraft --jq '.[0] // empty | "\(.number) \(.isDraft)"')"
           open="" draft=false
           [ -z "$pr" ] || read -r open draft <<< "$pr"
-          # The push below needs a new approval in any case. An update that is not safe also
-          # turns an open pull request back into a draft.
+          # An update that is not safe turns an open pull request back into a draft.
           if [ -n "$open" ] && [ "$safe" != true ] && [ "$draft" != true ]; then
             gh pr ready "$open" --repo "$REPO" --undo
           fi
@@ -108,3 +108,15 @@ jobs:
               gh pr ready "$open" --repo "$REPO"
             fi
           fi
+          [ "$safe" = true ] || exit 0
+          # GitHub starts no workflow for a label while it still works out whether the pull
+          # request can be merged, so the label waits for that.
+          for attempt in $(seq 12); do
+            state="$(gh pr view "$BRANCH" --repo "$REPO" --json mergeable --jq .mergeable)"
+            [ "$state" != MERGEABLE ] || break
+            echo "Attempt $attempt: GitHub says $state."
+            sleep 10
+          done
+          # A label that is still on from an earlier update would ring nothing.
+          gh pr edit "$BRANCH" --repo "$REPO" --remove-label release
+          gh pr edit "$BRANCH" --repo "$REPO" --add-label release
