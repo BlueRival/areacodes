@@ -12,7 +12,6 @@ const RADIUS = 5;
 const DIGITS = 1;
 const FONT_SIZE = 16;
 const LINE_HEIGHT = 18;
-const FAINT = 'fill="none" stroke="currentColor" stroke-opacity="0.35"';
 
 // Bermuda is alone in the Atlantic, and smaller than its dot, so the map names it.
 const BERMUDA: Location = { latitude: 32.3, longitude: -64.75 };
@@ -37,23 +36,20 @@ function land(): string {
     ({ part, line }) =>
       `M${line.map(([longitude, latitude]) => place(project({ latitude, longitude }, VIEWS[part]))).join('L')}Z`,
   );
-  return `<path d="${lines.join('')}" ${FAINT} stroke-linejoin="round"/>`;
+  return `<path d="${lines.join('')}" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-linejoin="round"/>`;
 }
 
 function words(text: string, { x, y }: Point): string {
   return `<text x="${x.toFixed(DIGITS)}" y="${y.toFixed(DIGITS)}" text-anchor="middle" font-size="${String(FONT_SIZE)}" fill="currentColor">${text}</text>`;
 }
 
-// The edge of a box and its name, which stands at the bottom.
-function frame({ box, label }: View): string {
+// The name of a far place, at the bottom of its box. The box itself is not drawn.
+function name({ box, label }: View): readonly string[] {
   const x = box.x + box.width / 2;
   const last = box.y + box.height - 10;
-  return [
-    `<rect x="${String(box.x)}" y="${String(box.y)}" width="${String(box.width)}" height="${String(box.height)}" rx="8" ${FAINT}/>`,
-    ...label.map((text, line) =>
-      words(text, { x, y: last - LINE_HEIGHT * (label.length - 1 - line) }),
-    ),
-  ].join('\n');
+  return label.map((text, line) =>
+    words(text, { x, y: last - LINE_HEIGHT * (label.length - 1 - line) }),
+  );
 }
 
 /**
@@ -69,7 +65,7 @@ export function renderMap(records: readonly AreaCode[]): string {
   return `${[
     `<svg class="site-drawing" viewBox="0 0 ${String(main.box.width)} ${String(main.box.height)}" aria-hidden="true" focusable="false">`,
     land(),
-    ...Object.values(far).map(frame),
+    ...Object.values(far).flatMap(name),
     words('Bermuda', { x: bermuda.x, y: bermuda.y + 24 }),
     ...dots,
     '</svg>',

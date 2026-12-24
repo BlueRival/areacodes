@@ -97,7 +97,7 @@ describe('renderMap', () => {
     expect(covered).toEqual([]);
   });
 
-  it('names each box, and Bermuda', () => {
+  it('names each far place, and Bermuda, and draws no box around them', () => {
     const names = [...renderMap([]).matchAll(/<text[^>]*>(?<name>[^<]+)</gu)];
     expect(names.map(({ groups }) => groups?.['name'])).toEqual([
       'Alaska',
@@ -107,6 +107,7 @@ describe('renderMap', () => {
       'American Samoa',
       'Bermuda',
     ]);
+    expect(renderMap([])).not.toContain('<rect');
   });
 
   it('draws the outline of the land once, fainter than the dots and behind them', () => {

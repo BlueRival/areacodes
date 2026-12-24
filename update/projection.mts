@@ -38,7 +38,7 @@ export const VIEWS: Readonly<Record<Part, View>> = {
     label: [],
   },
   alaska: {
-    box: { x: 8, y: 8, width: 192, height: 178 },
+    box: { x: 8, y: 8, width: 192, height: 156 },
     center: { latitude: 62, longitude: -152 },
     centerAt: { x: 112, y: 78 },
     scale: 6.8,
@@ -52,14 +52,14 @@ export const VIEWS: Readonly<Record<Part, View>> = {
     label: ['Hawaii'],
   },
   marianas: {
-    box: { x: 8, y: 332, width: 192, height: 170 },
+    box: { x: 8, y: 332, width: 192, height: 158 },
     center: { latitude: 14.3, longitude: 145.3 },
     centerAt: { x: 104, y: 392 },
     scale: 44,
     label: ['Guam and the Northern', 'Mariana Islands'],
   },
   samoa: {
-    box: { x: 8, y: 512, width: 192, height: 104 },
+    box: { x: 8, y: 512, width: 192, height: 90 },
     center: { latitude: -14.26, longitude: -170.13 },
     centerAt: { x: 104, y: 548 },
     scale: 110,
