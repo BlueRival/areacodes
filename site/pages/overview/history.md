@@ -1,3 +1,7 @@
+## 1.0.55 - 2026-12-24
+
+- Internal: The OpenSSF Best Practices badge and its metric are gone.
+
 ## 1.0.54 - 2026-12-24
 
 - The map on the web page has a faint outline of the land, and shows Alaska, Hawaii, Guam and the Northern Mariana Islands, and American Samoa by name, each large enough to recognize.
