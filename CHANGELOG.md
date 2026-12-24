@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.54 - 2026-12-24
+
+- The map on the web page has a faint outline of the land, and shows Alaska, Hawaii, Guam and the Northern Mariana Islands, and American Samoa by name, each large enough to recognize.
+
 ## 1.0.53 - 2026-12-24
 
 - Internal: The OpenSSF Scorecard score is reported and no longer stops a release.
