@@ -84,11 +84,12 @@ const PRECISION = 1e6;
 /** The form of a place name in which the names of the sources and of GeoNames match. */
 export function placeKey(name: string): string {
   return name
-    .replace(/:.*$/su, '')
+    .replace(/:.*/su, '')
     .normalize('NFD')
     .replaceAll(/\p{M}/gu, '')
     .toUpperCase()
-    .replace(/\s+(?:ZONE|DA)\s+\d+\s*$/u, '')
+    .replaceAll(/\s+/gu, ' ')
+    .replace(/ (?:ZONE|DA) \d+ ?$/u, '')
     .replaceAll(/['\u2019]/gu, '')
     .replaceAll(/[^A-Z]+/gu, ' ')
     .trim()
