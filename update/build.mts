@@ -4,8 +4,9 @@
 // centers in the US, the CNAC exchange areas in Canada) are named after. A code with no
 // exchange of its own, such as one of a Caribbean country or a territory, has every place of
 // its country or territory, and a code of an overlay with no places has those of the others.
-// Its city is its most populous place, its location the middle of its places, and its region
-// the one of its city, or else the first one its NANPA location names.
+// Its city is its most populous place, and its region the one of its city, or else the first one
+// its NANPA location names. Its location is the middle of its places, or on islands the place
+// nearest to that middle.
 
 import type { AreaCode, Location } from '../src/types.ts';
 import {
@@ -243,14 +244,46 @@ function ownPlaces(
 const toDegrees = (radians: number): number =>
   Math.round(radians * DEGREES * PRECISION) / PRECISION;
 
+type Vector = readonly [number, number, number];
+
+// The direction from the center of the earth to a location, with length 1.
+function toVector({ latitude, longitude }: Location): Vector {
+  const [phi, lambda] = [latitude / DEGREES, longitude / DEGREES];
+  return [
+    Math.cos(phi) * Math.cos(lambda),
+    Math.cos(phi) * Math.sin(lambda),
+    Math.sin(phi),
+  ];
+}
+
+function sum(locations: readonly Location[]): Vector {
+  return locations
+    .map(toVector)
+    .reduce<Vector>(
+      ([x, y, z], [dx, dy, dz]) => [x + dx, y + dy, z + dz],
+      [0, 0, 0],
+    );
+}
+
+// The location nearest to the middle of them all: the one whose direction is the closest.
+function nearestToMiddle(
+  first: Location,
+  locations: readonly Location[],
+): Location {
+  const [x, y, z] = sum(locations);
+  const closeness = (location: Location): number => {
+    const [dx, dy, dz] = toVector(location);
+    return x * dx + y * dy + z * dz;
+  };
+  return locations.reduce(
+    (best, location) =>
+      closeness(location) > closeness(best) ? location : best,
+    first,
+  );
+}
+
 function middle(locations: readonly Location[]): Location {
-  let [x, y, z] = [0, 0, 0];
-  for (const { latitude, longitude } of locations) {
-    const [phi, lambda] = [latitude / DEGREES, longitude / DEGREES];
-    x += Math.cos(phi) * Math.cos(lambda);
-    y += Math.cos(phi) * Math.sin(lambda);
-    z += Math.sin(phi);
-  }
+  const [x, y, z] = sum(locations);
   return {
     latitude: toDegrees(Math.atan2(z, Math.hypot(x, y))),
     longitude: toDegrees(Math.atan2(y, x)),
@@ -269,6 +302,11 @@ function overlays(
     .toSorted((left, right) => left.localeCompare(right));
 }
 
+// The middle of islands can be in the sea. The countries of the plan outside North America have
+// no region here, and its territories are no admin1 of GeoNames: all of them are islands.
+const isIslands = (shown: Region | undefined): boolean =>
+  shown?.geoNamesAdmin1 === undefined || shown.code === 'HI';
+
 function placeFields(
   found: readonly Found[],
   where: Area,
@@ -281,6 +319,7 @@ function placeFields(
     undefined,
   );
   const shown = main === undefined ? where.regions[0] : main.region;
+  const locations = found.map(item => item.place.location);
   return {
     ...(shown === undefined
       ? {}
@@ -289,7 +328,9 @@ function placeFields(
       ? {}
       : {
           city: main.place.name,
-          location: middle(found.map(item => item.place.location)),
+          location: isIslands(shown)
+            ? nearestToMiddle(main.place.location, locations)
+            : middle(locations),
         }),
   };
 }

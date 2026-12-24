@@ -197,7 +197,7 @@ describe('buildAreaCodes', () => {
     ).toThrow('303: the location NANP AREA is not known');
   });
 
-  it('places a code of a Caribbean country at all the places of that country, with no region', () => {
+  it('places a code of a Caribbean country among all the places of that country, with no region', () => {
     const jm = { geoNamesCountry: 'JM', admin1: '08' };
     const built = buildAreaCodes(
       sources({
@@ -205,6 +205,7 @@ describe('buildAreaCodes', () => {
         places: [
           place('Kingston', jm, [18, -76.8, 937_700]),
           place('Montego Bay', jm, [18.4, -77.9, 110_000]),
+          place('Mandeville', jm, [18.2, -77.5, 47_000]),
         ],
       }),
     );
@@ -213,8 +214,47 @@ describe('buildAreaCodes', () => {
       type: 'geographic',
       country: 'JM',
       city: 'Kingston',
-      location: { latitude: 18.200783, longitude: -77.349369 },
+      location: { latitude: 18.2, longitude: -77.5 },
       overlays: [],
+    });
+  });
+
+  it('places a code of a group of islands at the place nearest to the middle, never in the sea between them', () => {
+    const as = { geoNamesCountry: 'AS', admin1: '' };
+    const samoa = buildAreaCodes(
+      sources({
+        codes: [code({ code: '684', location: 'AS' })],
+        places: [
+          place('Pago Pago', as, [-14.278, -170.7, 11_500]),
+          place('Leone', as, [-14.344, -170.785, 4050]),
+          place('Taulaga', as, [-11.055, -171.088, 37]),
+        ],
+      }),
+    );
+    expect(samoa[0]?.location).toEqual({
+      latitude: -14.278,
+      longitude: -170.7,
+    });
+
+    const hi = { geoNamesCountry: 'US', admin1: 'HI' };
+    const hawaii = buildAreaCodes(
+      sources({
+        codes: [code({ code: '808', location: 'HI' })],
+        exchanges: [
+          exchange('808', 'HI', 'HONOLULU'),
+          exchange('808', 'HI', 'KAHULUI'),
+          exchange('808', 'HI', 'HILO'),
+        ],
+        places: [
+          place('Honolulu', hi, [21.31, -157.86, 345_000]),
+          place('Kahului', hi, [20.89, -156.47, 26_000]),
+          place('Hilo', hi, [19.73, -155.09, 43_000]),
+        ],
+      }),
+    );
+    expect(hawaii[0]).toMatchObject({
+      city: 'Honolulu',
+      location: { latitude: 20.89, longitude: -156.47 },
     });
   });
 
