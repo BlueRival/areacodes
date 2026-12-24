@@ -4,7 +4,7 @@ name: Update
 # the map and the counts of the web page. When it
 # changed, the release bot opens a pull request with the summary of the change, its change
 # log entry and change_scope: revision. Like every pull request, it merges, and releases a
-# new revision, only once an admin approves it (release-queue.yml). See "Data update" in CONTRIBUTING.md.
+# new revision, only once an admin approves it (release.yml). See "Data update" in CONTRIBUTING.md.
 #
 # An update that removes no area code and changes at most the share of records that
 # update/config.json allows opens ready for that approval. Any other update opens as a
