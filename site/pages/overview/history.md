@@ -1,3 +1,7 @@
+## 1.0.53 - 2026-12-24
+
+- Internal: The OpenSSF Scorecard score is reported and no longer stops a release.
+
 ## 1.0.52 - 2026-12-24
 
 - Internal: Bump actions/create-github-app-token from 3.4.0 to 3.5.0

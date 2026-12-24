@@ -1,6 +1,6 @@
 // Measures the health of the project, prints each metric next to the value recorded in
-// metrics.json, and fails when one is worse than recorded: coverage, the Scorecard score or
-// the Best Practices percentage lower; lint diagnostics or open vulnerabilities higher; or a
+// metrics.json, and fails when one is worse than recorded: coverage or the Best Practices
+// percentage lower; lint diagnostics or open vulnerabilities higher; or a
 // hot path more than 25% slower than the latest release. The size of the package has a ceiling instead (L7 of the
 // BlueRival open-source standard): it may grow with features and fixes, and fails only above
 // 125% of the median size of the comparable packages that metrics.json names. Compare again,
@@ -9,8 +9,8 @@
 // diff. The time of a hot path depends on the machine, so the build and the latest release,
 // downloaded from npm, run in turns on the same machine, and the build fails only beyond
 // 125% of the release's time. The recorded time is a record, and a change of it alone is
-// not worth recording. The run time of the tests
-// and the release time are reported and fail nothing. With --update the measured values are
+// not worth recording. The run time of the tests,
+// the Scorecard score and the release time are reported and fail nothing. With --update the measured values are
 // written to the file, with the ceiling of the comparable packages.
 // The Scorecard score, the Best Practices percentage, the release time and the latest
 // release come from the network, so only this command reads them; test/bin/metrics.test.mts runs the comparison
@@ -52,10 +52,11 @@ const Name = Metrics.unwrap().keyof();
 type Name = z.infer<typeof Name>;
 
 // The metrics that may never go down, and those that may never go up. The others are records.
+// The Scorecard score is a record: it moves with past merges, so a pull request can neither
+// cause nor repair a change of it.
 const MAY_NOT_FALL: readonly Name[] = [
   'lineCoverage',
   'branchCoverage',
-  'scorecardScore',
   'bestPracticesPercent',
 ];
 const MAY_NOT_RISE: readonly Name[] = ['lintDiagnostics', 'vulnerabilities'];
