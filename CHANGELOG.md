@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.49 - 2026-12-24
+
+- Internal: The README shows the coverage, quality gate and OpenSSF Best Practices badges, and no longer the npm version and license badges.
+
 ## 1.0.48 - 2026-12-24
 
 - Internal: The old release scripts and checks are gone. The shared workflow does their work.

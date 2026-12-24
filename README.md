@@ -3,10 +3,11 @@
 <img src="https://bluerival.com/oss/areacodes/_assets/_mascot/icon_center_300.png" alt="The areacodes bison" width="180" align="right">
 
 [![Release](https://github.com/BlueRival/areacodes/actions/workflows/release.yml/badge.svg)](https://github.com/BlueRival/areacodes/actions/workflows/release.yml)
+[![codecov](https://codecov.io/gh/BlueRival/areacodes/branch/main/graph/badge.svg)](https://codecov.io/gh/BlueRival/areacodes)
+[![Quality Gate Status](https://sonarqube.us/api/project_badges/measure?project=BlueRival_areacodes&metric=alert_status)](https://sonarqube.us/summary/new_code?id=BlueRival_areacodes)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/areacodes/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/areacodes)
-[![npm](https://img.shields.io/npm/v/areacodes)](https://www.npmjs.com/package/areacodes)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18646/badge)](https://www.bestpractices.dev/projects/18646)
 [![Socket Badge](https://badge.socket.dev/npm/package/areacodes)](https://badge.socket.dev/npm/package/areacodes)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/BlueRival/areacodes/blob/main/LICENSE)
 
 **The city, state or province, and location of a North American phone number, and the area codes near a place, from
 memory, with nothing sent anywhere.**
