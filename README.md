@@ -86,16 +86,16 @@ on one object. `import` and `require` load one copy of the package, so an error 
 
 Every function resolves to records of the type `AreaCode`:
 
-| Field        | Value                                                                             |
-| ------------ | --------------------------------------------------------------------------------- |
-| `areaCode`   | The three digits, as text                                                         |
-| `type`       | `'geographic'`, `'toll-free'` or `'non-geographic'`                               |
-| `country`    | ISO 3166-1 alpha-2 code of the country                                            |
-| `region`     | Code of the state or province                                                     |
-| `regionName` | Name of the state or province                                                     |
-| `city`       | The most populous place among the places the code serves                          |
-| `location`   | A `Location`, with `latitude` and `longitude`: the middle of the places it serves |
-| `overlays`   | The other codes that serve the same area                                          |
+| Field        | Value                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `areaCode`   | The three digits, as text                                                                                                                               |
+| `type`       | `'geographic'`, `'toll-free'` or `'non-geographic'`                                                                                                     |
+| `country`    | ISO 3166-1 alpha-2 code of the country                                                                                                                  |
+| `region`     | Code of the state or province                                                                                                                           |
+| `regionName` | Name of the state or province                                                                                                                           |
+| `city`       | The most populous place among the places the code serves                                                                                                |
+| `location`   | A `Location`, with `latitude` and `longitude`: the middle of the places it serves. For islands it is the place nearest to that middle, so it is on land |
+| `overlays`   | The other codes that serve the same area                                                                                                                |
 
 A field a code does not have, such as the city of a toll-free code, is left out. Records are frozen: the same objects
 are handed to every caller, and none can change them.
