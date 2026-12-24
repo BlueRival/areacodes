@@ -10,8 +10,37 @@ import type { Point, View } from './projection.mts';
 
 const RADIUS = 5;
 const DIGITS = 1;
-const FONT_SIZE = 16;
-const LINE_HEIGHT = 18;
+
+interface Lettering {
+  readonly group: string;
+  readonly fontSize: number;
+  readonly lineHeight: number;
+  /** From the bottom of a far place's box up to the last line of its name; below 0 is under it. */
+  readonly rise: number;
+  /** From Bermuda's dot down to its name. */
+  readonly drop: number;
+  readonly lines: (view: View) => readonly string[];
+}
+
+// The map is as wide as the page, so on a phone its letters shrink with it. The names are there
+// twice, and the style shows the set for the width of the screen.
+const WIDE: Lettering = {
+  group: 'map-names',
+  fontSize: 16,
+  lineHeight: 18,
+  rise: 10,
+  drop: 24,
+  lines: view => view.label,
+};
+const PHONE: Lettering = {
+  group: 'map-names-phone',
+  fontSize: 32,
+  lineHeight: 32,
+  rise: -8,
+  drop: 38,
+  lines: view => view.phoneLabel,
+};
+const STYLE = `<style>.${PHONE.group}{display:none}@media (max-width:679px){.${WIDE.group}{display:none}.${PHONE.group}{display:inline}}</style>`;
 
 // Bermuda is alone in the Atlantic, and smaller than its dot, so the map names it.
 const BERMUDA: Location = { latitude: 32.3, longitude: -64.75 };
@@ -40,16 +69,30 @@ function land(): string {
 }
 
 function words(text: string, { x, y }: Point): string {
-  return `<text x="${x.toFixed(DIGITS)}" y="${y.toFixed(DIGITS)}" text-anchor="middle" font-size="${String(FONT_SIZE)}" fill="currentColor">${text}</text>`;
+  return `<text x="${x.toFixed(DIGITS)}" y="${y.toFixed(DIGITS)}">${text}</text>`;
 }
 
 // The name of a far place, at the bottom of its box. The box itself is not drawn.
-function name({ box, label }: View): readonly string[] {
+function name(view: View, lettering: Lettering): readonly string[] {
+  const { box } = view;
+  const { rise, lineHeight } = lettering;
+  const lines = lettering.lines(view);
   const x = box.x + box.width / 2;
-  const last = box.y + box.height - 10;
-  return label.map((text, line) =>
-    words(text, { x, y: last - LINE_HEIGHT * (label.length - 1 - line) }),
+  const last = box.y + box.height - rise;
+  return lines.map((text, line) =>
+    words(text, { x, y: last - lineHeight * (lines.length - 1 - line) }),
   );
+}
+
+function names(lettering: Lettering): readonly string[] {
+  const { main, ...far } = VIEWS;
+  const { x, y } = project(BERMUDA, main);
+  return [
+    `<g class="${lettering.group}" text-anchor="middle" font-size="${String(lettering.fontSize)}" fill="currentColor">`,
+    ...Object.values(far).flatMap(view => name(view, lettering)),
+    words('Bermuda', { x, y: y + lettering.drop }),
+    '</g>',
+  ];
 }
 
 /**
@@ -57,16 +100,16 @@ function name({ box, label }: View): readonly string[] {
  * code that has a location.
  */
 export function renderMap(records: readonly AreaCode[]): string {
-  const { main, ...far } = VIEWS;
-  const bermuda = project(BERMUDA, main);
+  const { main } = VIEWS;
   const dots = records.flatMap(({ areaCode, location }) =>
     location === undefined ? [] : [dot(areaCode, location)],
   );
   return `${[
     `<svg class="site-drawing" viewBox="0 0 ${String(main.box.width)} ${String(main.box.height)}" aria-hidden="true" focusable="false">`,
+    STYLE,
     land(),
-    ...Object.values(far).flatMap(name),
-    words('Bermuda', { x: bermuda.x, y: bermuda.y + 24 }),
+    ...names(WIDE),
+    ...names(PHONE),
     ...dots,
     '</svg>',
   ].join('\n')}\n`;

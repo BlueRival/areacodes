@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.57 - 2026-12-24
+
+- Fixed: The names on the map of the web page can be read on a phone.
+
 ## 1.0.56 - 2026-12-24
 
 - Fixed: the location of an area code of islands, such as American Samoa, the Bahamas and Hawaii, is on land. It was the middle of its places, which can be in the sea.

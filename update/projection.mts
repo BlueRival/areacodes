@@ -21,7 +21,10 @@ export interface View {
   readonly centerAt: Point;
   /** Units of the drawing for one degree of latitude at the center. */
   readonly scale: number;
+  /** The name of the place, in lines. */
   readonly label: readonly string[];
+  /** The name in short lines, for the larger letters on a phone. */
+  readonly phoneLabel: readonly string[];
 }
 
 /** The parts of the map: the continent, and a box with its own scale for each far place. */
@@ -36,6 +39,7 @@ export const VIEWS: Readonly<Record<Part, View>> = {
     centerAt: { x: 490, y: 422 },
     scale: 14.43,
     label: [],
+    phoneLabel: [],
   },
   alaska: {
     box: { x: 8, y: 8, width: 192, height: 156 },
@@ -43,6 +47,7 @@ export const VIEWS: Readonly<Record<Part, View>> = {
     centerAt: { x: 112, y: 78 },
     scale: 6.8,
     label: ['Alaska'],
+    phoneLabel: ['Alaska'],
   },
   hawaii: {
     box: { x: 8, y: 196, width: 192, height: 126 },
@@ -50,6 +55,7 @@ export const VIEWS: Readonly<Record<Part, View>> = {
     centerAt: { x: 104, y: 246 },
     scale: 26,
     label: ['Hawaii'],
+    phoneLabel: ['Hawaii'],
   },
   marianas: {
     box: { x: 8, y: 332, width: 192, height: 158 },
@@ -57,6 +63,7 @@ export const VIEWS: Readonly<Record<Part, View>> = {
     centerAt: { x: 104, y: 392 },
     scale: 44,
     label: ['Guam and the Northern', 'Mariana Islands'],
+    phoneLabel: ['Guam and', 'N. Marianas'],
   },
   samoa: {
     box: { x: 8, y: 512, width: 192, height: 90 },
@@ -64,6 +71,7 @@ export const VIEWS: Readonly<Record<Part, View>> = {
     centerAt: { x: 104, y: 548 },
     scale: 110,
     label: ['American Samoa'],
+    phoneLabel: ['Am. Samoa'],
   },
 };
 

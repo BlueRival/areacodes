@@ -1,17 +1,17 @@
 {
   "lineCoverage": 100,
   "branchCoverage": 100,
-  "testCount": 363,
+  "testCount": 364,
   "testSeconds": 0.5,
   "packageBytes": 82946,
   "codeBytes": 17953,
   "lookupMicroseconds": 0.27,
-  "findMicroseconds": 6.01,
-  "nearestMicroseconds": 70.26,
+  "findMicroseconds": 6.18,
+  "nearestMicroseconds": 69.76,
   "lintDiagnostics": 0,
   "vulnerabilities": 0,
-  "scorecardScore": 9.6,
-  "releaseMinutes": 4,
+  "scorecardScore": 9.7,
+  "releaseMinutes": 3,
   "size": {
     "comparablePackages": [
       {
