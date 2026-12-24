@@ -18,6 +18,6 @@ It knows 486 area codes in the United States and its territories, Canada, Bermud
 
 ### Stays up to date
 
-Every week, a job reads the latest reports of the numbering plan administrators. When an area code changes, a new version comes out, and a person checks every large change first.
+Every week, a job reads the latest reports of the numbering plan administrators. When an area code changes, a new version comes out, and every large change is reviewed first.
 
 ![There's one dot for each of the 454 area codes that have a place, from Alaska to Trinidad and Tobago. The faint lines are the coasts and the borders of the countries, states and provinces. Alaska, Hawaii, Guam and the Northern Mariana Islands, and American Samoa stand at the left, each at its own scale. Some of them share a place.](map.svg 'wide')

@@ -217,8 +217,8 @@ The dataset is built from public sources:
 The places of a code are the rate centers or exchange areas that GeoNames knows by name. The codes of other countries
 of the plan have no state or province, so their city and location come from all the places GeoNames lists for the
 country. Codes not in service are left out. A GitHub workflow builds the data again every week. A change that
-removes no area code and changes at most 10% of the records is released as a new revision once every check passes. A
-maintainer checks any other change first.
+removes no area code and changes at most 10% of the records is released as a new revision once every check passes. Any
+other change is reviewed first.
 [CONTRIBUTING.md](https://github.com/BlueRival/areacodes/blob/main/CONTRIBUTING.md#data-update) says how the update
 works.
 

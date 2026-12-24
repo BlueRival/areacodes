@@ -15,5 +15,5 @@ is a fix of the update in `update/`. CONTRIBUTING.md, "Data update", says how th
 When the weekly update stopped, the failed run of the Update workflow names the value it did not
 know. Fix it the same way, then run the update again by hand: `gh workflow run update.yml`.
 
-When an update waits as a draft pull request, compare its summary with the sources. Mark it ready
-when the change is right. When it is wrong, close it and fix the update as above.
+When an update waits as a draft pull request, compare its summary with the sources. When the change is
+right, mark it ready and approve it as internal work (`release.md`). When it is wrong, close it and fix the update as above.
