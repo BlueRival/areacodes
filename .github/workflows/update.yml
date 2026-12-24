@@ -6,10 +6,10 @@ name: Update
 # log entry and change_scope: revision. See "Data update" in CONTRIBUTING.md.
 #
 # An update that removes no area code and changes at most the share of records that
-# update/config.json allows is safe. An admin approved the code that makes it, so it needs no
+# update/config.json allows is safe. The code that makes it was approved when it was merged, so it needs no
 # new approval: the bot puts the label "release" on it, and the release queue releases it once
 # every check passes ("approvedUpdates" in .github/pipeline.json). Any other update opens as a
-# draft, to be looked at closely first, and is released only once an admin approves it. It can also be started by hand: Actions, Update, Run
+# draft, to be looked at closely first, and is released only once someone approves it. It can also be started by hand: Actions, Update, Run
 # workflow, or
 #   gh workflow run update.yml
 on:

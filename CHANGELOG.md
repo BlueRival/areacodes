@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.61 - 2026-12-24
+
+- Internal: CONTRIBUTING.md says who may approve a pull request, and that nobody bypasses a test.
+
 ## 1.0.60 - 2026-12-24
 
 - Internal: Update marked and oxlint, used only for development.

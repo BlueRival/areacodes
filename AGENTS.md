@@ -20,9 +20,10 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
   issue number, for example `#9 ...`.
 - Every pull request has exactly one `change_scope:` line (`revision`, `minor` or `major`) and a `## Change log`
   section. Never set the version in `package.json` or write `CHANGELOG.md` by hand: the release queue does both.
-- Only an organization admin's approval puts a pull request in the release queue. An agent may review and comment,
-  never approve. The one exception is a safe weekly data update: its code was approved when it was merged, so the
-  release bot puts it in the queue (CONTRIBUTING.md, "Data update").
+- An AI agent directed by an owner or a release manager is a release manager. It approves its own finished work and
+  internal work, Dependabot's included, with the label `release`, without asking. It never approves, labels or merges
+  a pull request from the public: it reviews and comments, and an owner decides (CONTRIBUTING.md, "Who may approve").
+- Nobody bypasses a test, in any role. Only an owner approves skipping one, case by case.
 - Text that users read (README, messages, errors) is plain and direct, in plain ASCII.
 
 ## Read before the work
