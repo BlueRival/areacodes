@@ -285,6 +285,7 @@ describe('the readers of each source', () => {
         unpackedSize: 1000,
         files: [
           { path: 'dist/data.js', size: 600 },
+          { path: 'dist/world.js', size: 0 },
           { path: 'dist/index.js', size: 250 },
           { path: 'dist/index.d.ts', size: 50 },
           { path: 'README.md', size: 50 },

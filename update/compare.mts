@@ -19,8 +19,23 @@ export interface Comparison {
 const percent = (share: number): string =>
   `${String(Math.round(share * 100))}%`;
 
-const line = (label: string, codes: readonly string[]): string =>
-  `${label} (${String(codes.length)}): ${codes.length === 0 ? 'none' : codes.join(', ')}`;
+// A list longer than this says no more to a reader.
+const MAX_LISTED = 200;
+
+function line(label: string, codes: readonly string[]): string {
+  const more = codes.length - MAX_LISTED;
+  const listed = [
+    ...codes.slice(0, MAX_LISTED),
+    ...(more > 0 ? [`and ${String(more)} more`] : []),
+  ];
+  return `${label} (${String(codes.length)}): ${codes.length === 0 ? 'none' : listed.join(', ')}`;
+}
+
+// '+1 303 US', or '+44 GB' for a country.
+const codeOf = ({ countryCode, areaCode, country }: AreaCode): string =>
+  [`+${countryCode}`, areaCode, country]
+    .filter(part => part !== undefined)
+    .join(' ');
 
 function verdict(
   removed: readonly string[],
@@ -44,7 +59,7 @@ function verdict(
 const codesOf = (
   records: readonly AreaCode[],
   test: (record: AreaCode) => boolean,
-): readonly string[] => records.filter(test).map(record => record.areaCode);
+): readonly string[] => records.filter(test).map(codeOf);
 
 /** What changes from before to after. maxShare is the share of changed records, 0 to 1, that a safe update may change. */
 export function compareAreaCodes(
@@ -52,12 +67,12 @@ export function compareAreaCodes(
   after: readonly AreaCode[],
   maxShare: number,
 ): Comparison {
-  const old = new Map(before.map(record => [record.areaCode, record]));
-  const codes = new Set(after.map(record => record.areaCode));
-  const added = codesOf(after, record => !old.has(record.areaCode));
-  const removed = codesOf(before, record => !codes.has(record.areaCode));
+  const old = new Map(before.map(record => [codeOf(record), record]));
+  const codes = new Set(after.map(codeOf));
+  const added = codesOf(after, record => !old.has(codeOf(record)));
+  const removed = codesOf(before, record => !codes.has(codeOf(record)));
   const changed = codesOf(after, record => {
-    const previous = old.get(record.areaCode);
+    const previous = old.get(codeOf(record));
     return previous !== undefined && !isDeepStrictEqual(previous, record);
   });
   const nowhere = codesOf(
@@ -69,7 +84,7 @@ export function compareAreaCodes(
     line('Added', added),
     line('Removed', removed),
     line('Changed', changed),
-    line('Geographic codes with no location', nowhere),
+    `Geographic codes with no location: ${String(nowhere.length)}`,
     '',
     verdict(removed, share, maxShare),
   ].join('\n');

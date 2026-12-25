@@ -163,7 +163,7 @@ const Packed = z.tuple([
 ]);
 // The compiled code of the package, and its data, which the weekly update writes.
 const CODE_FOLDER = 'dist/';
-const DATA_FILE = 'dist/data.js';
+const DATA_FILES: readonly string[] = ['dist/data.js', 'dist/world.js'];
 const Bench = z.strictObject({
   lookup: z.number(),
   find: z.number(),
@@ -191,7 +191,8 @@ type Sizes = Pick<Metrics, 'packageBytes' | 'codeBytes'>;
 export function packageSizes(output: string): Sizes {
   const [{ unpackedSize, files }] = Packed.parse(JSON.parse(output));
   const code = files.filter(
-    file => file.path.startsWith(CODE_FOLDER) && file.path !== DATA_FILE,
+    file =>
+      file.path.startsWith(CODE_FOLDER) && !DATA_FILES.includes(file.path),
   );
   return {
     packageBytes: unpackedSize,

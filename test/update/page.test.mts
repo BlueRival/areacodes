@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { AREA_CODES } from '../../src/records.ts';
+import { AREA_CODES, RECORDS } from '../../src/records.ts';
 import type { AreaCode, Location } from '../../src/types.ts';
 import { OUTLINE } from '../../update/outline.mts';
 import { renderMap, renderPoints } from '../../update/page.mts';
@@ -13,16 +13,24 @@ function read(file: string): string {
 }
 
 function at(areaCode: string, location: Location): AreaCode {
-  return { areaCode, type: 'geographic', location, overlays: [] };
+  return {
+    countryCode: '1',
+    areaCode,
+    type: 'geographic',
+    location,
+    overlays: [],
+  };
 }
 
 const DENVER = at('303', { latitude: 39.9, longitude: -104.7 });
 const TOLL_FREE: AreaCode = {
+  countryCode: '1',
   areaCode: '800',
   type: 'toll-free',
   overlays: [],
 };
 const NOWHERE: AreaCode = {
+  countryCode: '1',
   areaCode: '600',
   type: 'non-geographic',
   overlays: [],
@@ -42,12 +50,12 @@ function dots(svg: string): readonly Dot[] {
 
 describe('the page on bluerival.com', () => {
   it('has the map of the area codes in src/data.ts (npm run page writes it)', () => {
-    expect(read('public/map.svg')).toBe(renderMap(AREA_CODES));
+    expect(read('public/map.svg')).toBe(renderMap(RECORDS));
   });
 
   it('has the counts of the area codes in src/data.ts (npm run page writes them)', () => {
     const points = read('overview.md');
-    expect(points).toBe(renderPoints(points, AREA_CODES));
+    expect(points).toBe(renderPoints(points, RECORDS));
   });
 });
 
@@ -178,16 +186,22 @@ describe('the outline of the land', () => {
   });
 });
 
-// The text of the page around its five counts.
+// The text of the page around its four counts.
 function page(numbers: readonly number[]): string {
-  return `It knows ${String(numbers[0])} area codes in Canada. That's ${String(numbers[1])} that have a place, ${String(numbers[2])} that are toll-free and ${String(numbers[3])} others that have no place.\n![One dot for each of the ${String(numbers[4])} area codes that have a place.](map.svg)\n`;
+  return `It knows ${String(numbers[0])} area codes in ${String(numbers[1])} countries. The other ${String(numbers[2])} countries have none.\n![One dot for each of the ${String(numbers[3])} area codes.](map.svg)\n`;
 }
 
 describe('renderPoints', () => {
   it('writes each count, and leaves the rest of the text', () => {
-    expect(
-      renderPoints(page([9, 9, 9, 9, 9]), [DENVER, DENVER, TOLL_FREE, NOWHERE]),
-    ).toBe(page([4, 2, 1, 1, 2]));
+    const berlin = { ...DENVER, countryCode: '49', country: 'DE' };
+    const singapore: AreaCode = {
+      countryCode: '65',
+      type: 'country',
+      country: 'SG',
+      overlays: [],
+    };
+    const records = [DENVER, TOLL_FREE, NOWHERE, berlin, singapore];
+    expect(renderPoints(page([9, 9, 9, 9]), records)).toBe(page([4, 1, 1, 1]));
   });
 
   it('stops when the page no longer has the words around a count', () => {

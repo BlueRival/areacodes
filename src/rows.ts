@@ -1,4 +1,4 @@
-// The data module holds each area code as one row, a list of its fields, which takes far less
+// The data module of +1 holds each area code as one row, a list of its fields, which takes far less
 // room in the package than a record with the name of every field. The rows become records
 // once, when the package loads.
 
@@ -31,6 +31,7 @@ export function toAreaCode([
   overlays,
 ]: Row): AreaCode {
   return {
+    countryCode: '1',
     areaCode,
     type,
     ...(country === null ? {} : { country }),

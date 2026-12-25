@@ -43,7 +43,7 @@ async function microseconds(
 
 const point = { latitude: 40, longitude: -100 };
 const results = {
-  lookup: await microseconds(async () => await lookup('303-555-1234')),
+  lookup: await microseconds(async () => await lookup('+1 303-555-1234')),
   find: await microseconds(
     async () => await find({ country: 'US', region: 'CO' }),
   ),

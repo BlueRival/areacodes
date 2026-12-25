@@ -1,55 +1,77 @@
-// How a phone number is read, by the rules of the North American Numbering Plan.
+// How a phone number is read. google.test.ts compares the same reading with google-libphonenumber
+// for every country.
 
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { InvalidInputError } from '../../src/errors';
-import { areaCodeOf } from '../../src/phone';
+import { readPhoneNumber } from '../../src/phone';
+import { NUMBER_PLANS } from '../../src/records';
 
 // One digit, from min to 9, as text.
 const digit = (min: number): fc.Arbitrary<string> =>
   fc.integer({ min, max: 9 }).map(String);
 
-describe('areaCodeOf', () => {
+const read = (text: string, country?: string): string => {
+  const { countryCode, digits } = readPhoneNumber(text, country, NUMBER_PLANS);
+  return `${countryCode} ${digits}`;
+};
+
+describe('readPhoneNumber', () => {
   it.each([
-    ['3035551234', '303'],
-    ['303-555-1234', '303'],
-    ['(303) 555-1234', '303'],
-    ['303.555.1234', '303'],
-    ['1 303 555 1234', '303'],
-    ['1-303-555-1234', '303'],
-    ['+1 (303) 555-1234', '303'],
-    ['+13035551234', '303'],
-    ['  303 555 1234  ', '303'],
-    ['800-555-1234', '800'],
-  ])('reads %s as area code %s', (text, expected) => {
-    expect(areaCodeOf(text)).toBe(expected);
+    ['3035550100', 'US', '1 3035550100'],
+    ['  (303) 555-0100  ', 'US', '1 3035550100'],
+    ['1.303.555.0100', 'US', '1 3035550100'],
+    ['+1 303 555 0100', undefined, '1 3035550100'],
+    ['+1 303 555 0100', 'GB', '1 3035550100'],
+    ['303-555-0100 x12', 'US', '1 3035550100'],
+    ['303-555-0100x12', 'US', '1 3035550100'],
+    ['303-555-0100, ext. 12', 'US', '1 3035550100'],
+    ['303-555-0100 - extension: 12', 'US', '1 3035550100'],
+    ['303-555-0100 #12', 'US', '1 3035550100'],
+    ['303-555-0100,,12#', 'US', '1 3035550100'],
+    ['303-555-0100 ext. 12', 'US', '1 3035550100'],
+    ['tel:+1-303-555-0100;ext=12', undefined, '1 3035550100'],
+    ['1-800-FLOWERS', 'US', '1 8003569377'],
+    ['+44 (0)20 7946 0018', undefined, '44 2079460018'],
+    ['44 20 7946 0018', 'GB', '44 2079460018'],
+    ['00 1 303 555 0100', 'GB', '1 3035550100'],
+    ['\uFF0B\uFF14\uFF14 20 7946 0018', undefined, '44 2079460018'],
+    ['\u0660\u0662 2794 6001', 'EG', '20 227946001'],
+    ['06 698 12345', 'VA', '39 0669812345'],
+    ['0 15 11 96123 4567', 'BR', '55 11961234567'],
+  ])('reads %s, dialed in %s, as %s', (text, country, expected) => {
+    expect(read(text, country)).toBe(expected);
   });
 
   it.each([
     ['', 'empty'],
-    ['555-1234', 'seven digits'],
-    ['30355512345', 'eleven digits that do not start with 1'],
-    ['2303035551234', 'thirteen digits'],
-    ['103-555-1234', 'an area code that starts with 1'],
-    ['003-555-1234', 'an area code that starts with 0'],
-    ['303-155-1234', 'an exchange that starts with 1'],
-    ['303-055-1234', 'an exchange that starts with 0'],
-    ['+44 20 7946 0958', 'a country code other than 1'],
-    ['303-555-1234 x12', 'an extension'],
-    ['1-800-FLOWERS', 'letters'],
-    ['303+555+1234', 'a plus sign that is not first'],
-    ['+303 555 1234', 'a plus sign without the country code 1'],
+    ['hello', 'letters'],
+    ['555-1234', 'too short'],
+    ['1 303 555', 'too short after the 1'],
+    ['303 555 0100 0100 0100', 'too long'],
+    ['303+555+0100', 'a plus sign that is not first'],
+    ['+999 555 0100', 'a country code that no country has'],
+    ['+44 20', 'a country code and too few digits'],
+    ['303-555-010O', 'one letter'],
+    ['303:555:0100', 'a mark that phone numbers do not have'],
+    [`303 555 0100${' '.repeat(250)}`, 'far too long'],
   ])('refuses %s (%s)', text => {
-    expect(() => areaCodeOf(text)).toThrow(InvalidInputError);
+    expect(() => read(text, 'US')).toThrow(InvalidInputError);
   });
 
-  it('says in its error which number it could not read', () => {
-    expect(() => areaCodeOf('555-1234')).toThrow(
-      'Not a phone number of the North American Numbering Plan: "555-1234"',
+  it('says in its error what was wrong', () => {
+    expect(() => read('555-1234', 'US')).toThrow(
+      'Not a phone number: "555-1234"',
+    );
+    expect(() => read('303 555 0100')).toThrow(
+      '"303 555 0100" does not say its country',
+    );
+    expect(() => read('303 555 0100', 'us')).toThrow(
+      'Not the ISO 3166-1 alpha-2 code of a country with phone numbers: "us"',
     );
   });
 
-  it('reads the area code of every valid number, however it is written', async () => {
+  it('reads every number of +1, however it is written', async () => {
     const number = fc.tuple(
       fc.tuple(digit(2), digit(0), digit(0)).map(parts => parts.join('')),
       fc.tuple(digit(2), digit(0), digit(0)).map(parts => parts.join('')),
@@ -68,7 +90,7 @@ describe('areaCodeOf', () => {
         ([area, exchange, line], before, between, parentheses) => {
           const shown = parentheses ? `(${area})` : area;
           const text = `${before}${shown}${between}${exchange}${between}${line}`;
-          expect(areaCodeOf(text)).toBe(area);
+          expect(read(text, 'US')).toBe(`1 ${area}${exchange}${line}`);
         },
       ),
     );

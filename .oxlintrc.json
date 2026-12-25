@@ -247,7 +247,7 @@
     {
       // The dataset is one record per area code, written by the update tool. Its length is
       // the number of area codes, not a sign of a unit that does too much.
-      "files": ["src/data.ts"],
+      "files": ["src/data.ts", "src/world.ts"],
       "rules": { "max-lines": "off" }
     },
     {

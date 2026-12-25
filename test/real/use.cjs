@@ -6,9 +6,9 @@ const assert = require('node:assert/strict');
 const areaCodes = require('areacodes');
 
 async function main() {
-  const record = await areaCodes.lookup('+1 (303) 555-1234');
+  const [record] = await areaCodes.lookup('+1 (303) 555-1234');
   assert.equal(record?.region, 'CO');
-  assert.ok((await areaCodes.all()).length > 300);
+  assert.ok((await areaCodes.all()).length > 15_000);
   const close = await areaCodes.nearest(
     { latitude: 39.74, longitude: -104.99 },
     { limit: 1 },

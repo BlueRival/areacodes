@@ -9,5 +9,15 @@
     "url": "https://download.geonames.org/export/dump/cities1000.zip",
     "entry": "cities1000.txt"
   },
+  "ranges": {
+    "url": "https://raw.githubusercontent.com/google/libphonenumber/master/metadata/metadata.zip",
+    "entry": "metadata"
+  },
+  "plans": "https://raw.githubusercontent.com/google/libphonenumber/master/resources/PhoneNumberMetadata.xml",
+  "worldPlaces": {
+    "url": "https://download.geonames.org/export/dump/cities500.zip",
+    "entry": "cities500.txt"
+  },
+  "regions": "https://download.geonames.org/export/dump/admin1CodesASCII.txt",
   "maxChangedShare": 0.1
 }

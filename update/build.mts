@@ -16,6 +16,7 @@ import {
   REGIONS,
   type Region,
 } from './places.mts';
+import { middle, nearestToMiddle } from './sphere.mts';
 
 /** One area code, as the NANPA NPA report gives it. */
 export interface PlanCode {
@@ -79,8 +80,6 @@ interface Built {
 }
 
 const NORTH_AMERICA = new Set(['US', 'CA']);
-const DEGREES = 180 / Math.PI;
-const PRECISION = 1e6;
 
 /** The form of a place name in which the names of the sources and of GeoNames match. */
 export function placeKey(name: string): string {
@@ -241,55 +240,6 @@ function ownPlaces(
   return unique(found.length > 0 ? found : wholeArea(where, context));
 }
 
-const toDegrees = (radians: number): number =>
-  Math.round(radians * DEGREES * PRECISION) / PRECISION;
-
-type Vector = readonly [number, number, number];
-
-// The direction from the center of the earth to a location, with length 1.
-function toVector({ latitude, longitude }: Location): Vector {
-  const [phi, lambda] = [latitude / DEGREES, longitude / DEGREES];
-  return [
-    Math.cos(phi) * Math.cos(lambda),
-    Math.cos(phi) * Math.sin(lambda),
-    Math.sin(phi),
-  ];
-}
-
-function sum(locations: readonly Location[]): Vector {
-  return locations
-    .map(toVector)
-    .reduce<Vector>(
-      ([x, y, z], [dx, dy, dz]) => [x + dx, y + dy, z + dz],
-      [0, 0, 0],
-    );
-}
-
-// The location nearest to the middle of them all: the one whose direction is the closest.
-function nearestToMiddle(
-  first: Location,
-  locations: readonly Location[],
-): Location {
-  const [x, y, z] = sum(locations);
-  const closeness = (location: Location): number => {
-    const [dx, dy, dz] = toVector(location);
-    return x * dx + y * dy + z * dz;
-  };
-  return locations.reduce(
-    (best, location) =>
-      closeness(location) > closeness(best) ? location : best,
-    first,
-  );
-}
-
-function middle(locations: readonly Location[]): Location {
-  const [x, y, z] = sum(locations);
-  return {
-    latitude: toDegrees(Math.atan2(z, Math.hypot(x, y))),
-    longitude: toDegrees(Math.atan2(y, x)),
-  };
-}
-
 function overlays(
   planCode: PlanCode,
   inService: ReadonlySet<string>,
@@ -310,7 +260,10 @@ const isIslands = (shown: Region | undefined): boolean =>
 function placeFields(
   found: readonly Found[],
   where: Area,
-): Omit<AreaCode, 'areaCode' | 'type' | 'country' | 'overlays'> {
+): Omit<
+  AreaCode,
+  'countryCode' | 'areaCode' | 'type' | 'country' | 'overlays'
+> {
   const main = found.reduce<Found | undefined>(
     (best, item) =>
       best === undefined || best.place.population < item.place.population
@@ -354,6 +307,7 @@ function record(item: Built, all: readonly Built[]): AreaCode {
             .flatMap(other => other.own),
         );
   return {
+    countryCode: '1',
     areaCode: item.planCode.code,
     type: typeOf(item.planCode),
     ...(item.area.country === undefined ? {} : { country: item.area.country }),

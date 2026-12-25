@@ -34,3 +34,33 @@ export function distanceKm(from: Location, to: Location): number {
       Math.sin(longitudeChange / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.min(1, Math.sqrt(half)));
 }
+
+/** A direction from the center of the earth, with length 1. */
+export type Vector = readonly [x: number, y: number, z: number];
+
+export function toVector({ latitude, longitude }: Location): Vector {
+  const [phi, lambda] = [
+    latitude * RADIANS_PER_DEGREE,
+    longitude * RADIANS_PER_DEGREE,
+  ];
+  return [
+    Math.cos(phi) * Math.cos(lambda),
+    Math.cos(phi) * Math.sin(lambda),
+    Math.sin(phi),
+  ];
+}
+
+/** The square of the straight line through the earth between two directions. */
+export function chordSquared(from: Vector, to: Vector): number {
+  const x = to[0] - from[0];
+  const y = to[1] - from[1];
+  const z = to[2] - from[2];
+  return x * x + y * y + z * z;
+}
+
+/** The angle between two directions, in degrees, by the square of the line between them. */
+export function degreesOf(chord: number): number {
+  return (
+    (2 * Math.asin(Math.min(1, Math.sqrt(chord) / 2))) / RADIANS_PER_DEGREE
+  );
+}

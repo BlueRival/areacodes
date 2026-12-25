@@ -5,8 +5,10 @@ import { createRequire } from 'node:module';
 import * as areaCodes from 'areacodes';
 import areaCodesDefault from 'areacodes';
 
-const record = await areaCodes.lookup('303.555.1234');
+const [record] = await areaCodes.lookup('303.555.1234', { country: 'US' });
 assert.equal(record?.region, 'CO');
+const [london] = await areaCodes.lookup('+44 20 7946 0018');
+assert.equal(london?.city, 'London');
 assert.equal(
   (await areaCodes.find({ type: 'toll-free' })).every(
     item => item.type === 'toll-free',

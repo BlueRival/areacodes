@@ -1,7 +1,7 @@
 {
   "name": "areacodes",
-  "version": "1.0.61",
-  "description": "The area codes of the North American Numbering Plan, in memory: look up a phone number, find codes by place, sort them by distance from a point, or take the whole dataset. No dependencies.",
+  "version": "2.0.0",
+  "description": "The country codes and area codes of the world, in memory: look up the country, state, city and location of a phone number, or find the area codes of a place or near a point. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [
     {
@@ -29,6 +29,8 @@
     "areacode",
     "area code",
     "phone number",
+    "country codes",
+    "calling codes",
     "nanp",
     "north american numbering plan",
     "gps",
@@ -54,9 +56,11 @@
     "./package.json": "./package.json"
   },
   "devDependencies": {
+    "@types/google-libphonenumber": "7.4.31",
     "@types/node": "26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "fast-check": "5.0.1",
+    "google-libphonenumber": "3.2.49",
     "husky": "9.1.7",
     "marked": "18.4.4",
     "oxlint": "1.99.0",
@@ -87,6 +91,7 @@
     "bench": "npm run build && node bin/bench.mts",
     "page": "npm run build && node bin/page.mts",
     "outline": "node bin/outline.mts",
+    "iso-codes": "node bin/iso-codes.mts",
     "update": "npm run build && node bin/update.mts",
     "metrics": "node bin/metrics.mts"
   },
@@ -94,6 +99,7 @@
   "files": [
     "dist",
     "LICENSE",
+    "licenses",
     "README.md"
   ]
 }
