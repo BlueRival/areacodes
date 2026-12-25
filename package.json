@@ -1,6 +1,6 @@
 {
   "name": "areacodes",
-  "version": "1.0.61",
+  "version": "2.0.0",
   "description": "The country codes and area codes of the world, in memory: look up the country, state, city and location of a phone number, or find the area codes of a place or near a point. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [

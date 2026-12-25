@@ -1,3 +1,13 @@
+## 2.0.0 - 2026-12-25
+
+- Added: the country codes and area codes of every country, about 17,500 area codes, and a record for each country.
+- Added: `lookup()` reads the phone numbers of every country. The option `country` says where a number without a plus sign is dialed.
+- Added: the field `countryCode` in every record and query, and the type `'country'`.
+- Changed: `lookup()` and `get()` resolve to a list of records, empty when there is none. They resolved to one record or `undefined`.
+- Changed: `lookup()` rejects a number that has neither a plus sign nor the option `country`.
+- Changed: `find()`, `nearest()` and `all()` cover the whole world. Give `countryCode: '1'` for the area codes of version 1.
+- Changed: `nearest()` with a limit is faster.
+
 ## 1.0.61 - 2026-12-24
 
 - Internal: CONTRIBUTING.md says who may approve a pull request, and that nobody bypasses a test.
