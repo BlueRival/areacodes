@@ -1,3 +1,7 @@
+## 2.0.1 - 2026-12-25
+
+- Internal: the text of the web page follows the rules of the website, and a test checks it.
+
 ## 2.0.0 - 2026-12-25
 
 - Added: the country codes and area codes of every country, more than 17,500 area codes, and a record for each country.
