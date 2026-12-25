@@ -248,6 +248,21 @@ describe('nearest', () => {
     );
   });
 
+  it('looks from the poles in the only direction there is', () => {
+    const [north] = nearest(
+      index,
+      { latitude: 90, longitude: 0 },
+      { limit: 1 },
+    );
+    const [south] = nearest(
+      index,
+      { latitude: -90, longitude: 0 },
+      { limit: 1 },
+    );
+    expect(north?.areaCode.areaCode).toBe('416');
+    expect(south?.areaCode.country).toBe('SG');
+  });
+
   it('accepts the poles and the antimeridian', () => {
     expect(nearest(index, { latitude: 90, longitude: 180 }, {})).toHaveLength(
       4,

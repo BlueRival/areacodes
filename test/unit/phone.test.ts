@@ -24,6 +24,11 @@ describe('readPhoneNumber', () => {
     ['+1 303 555 0100', undefined, '1 3035550100'],
     ['+1 303 555 0100', 'GB', '1 3035550100'],
     ['303-555-0100 x12', 'US', '1 3035550100'],
+    ['303-555-0100x12', 'US', '1 3035550100'],
+    ['303-555-0100, ext. 12', 'US', '1 3035550100'],
+    ['303-555-0100 - extension: 12', 'US', '1 3035550100'],
+    ['303-555-0100 #12', 'US', '1 3035550100'],
+    ['303-555-0100,,12#', 'US', '1 3035550100'],
     ['303-555-0100 ext. 12', 'US', '1 3035550100'],
     ['tel:+1-303-555-0100;ext=12', undefined, '1 3035550100'],
     ['1-800-FLOWERS', 'US', '1 8003569377'],
@@ -48,6 +53,8 @@ describe('readPhoneNumber', () => {
     ['+999 555 0100', 'a country code that no country has'],
     ['+44 20', 'a country code and too few digits'],
     ['303-555-010O', 'one letter'],
+    ['303:555:0100', 'a mark that phone numbers do not have'],
+    [`303 555 0100${' '.repeat(250)}`, 'far too long'],
   ])('refuses %s (%s)', text => {
     expect(() => read(text, 'US')).toThrow(InvalidInputError);
   });

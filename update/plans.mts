@@ -54,10 +54,9 @@ const TERRITORY = z
 
 const attributesOf = (tag: string): Readonly<Record<string, string>> =>
   Object.fromEntries(
-    [...tag.matchAll(/(\w+)="([^"]*)"/gu)].map(([, name = '', value = '']) => [
-      name,
-      value,
-    ]),
+    [...tag.matchAll(/\b(\w+)="([^"]*)"/gu)].map(
+      ([, name = '', value = '']) => [name, value],
+    ),
   );
 
 // '9,10' is 9 and 10 digits, and '[7-9]' is 7, 8 and 9.
@@ -87,7 +86,7 @@ function planOf(tag: string, body: string): z.infer<typeof TERRITORY> {
     ...attributesOf(tag),
     pattern: /<generalDesc>\s*<nationalNumberPattern>([^<]*)</u.exec(body)?.[1],
     lengths: [...body.matchAll(/<possibleLengths national="([^"]*)"/gu)]
-      .flatMap(([, list = '']) => list.split(/,(?![^[]*\])/u))
+      .flatMap(([, list = '']) => list.split(/,(?![^[\]]*\])/u))
       .filter(length => length !== '-1'),
   });
   if (!result.success) {
@@ -115,12 +114,21 @@ const toNumberPlan = (plan: Territory): NumberPlan => ({
 const isMain = (plan: Territory): number =>
   Number(plan.mainCountryForCode === 'true');
 
+// What stands behind each start of a comment is kept from the end of the comment on.
+const withoutComments = (xml: string): string =>
+  xml
+    .split('<!--')
+    .map((part, index) =>
+      index === 0 ? part : part.split('-->').slice(1).join(''),
+    )
+    .join('');
+
 /**
  * The number plan of every country and country code of no country, by country code, the main
  * country of a code before the others.
  */
 export function numberPlans(xml: string): readonly NumberPlan[] {
-  const text = xml.replaceAll(/<!--[\s\S]*?-->/gu, '');
+  const text = withoutComments(xml);
   const plans = [
     ...text.matchAll(/<territory\s([^>]*)>([\s\S]*?)<\/territory>/gu),
   ].map(([, tag = '', body = '']) => planOf(tag, body));

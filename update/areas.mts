@@ -64,11 +64,17 @@ const routeKey = (route: Omit<Route, 'prefix'>): string =>
   `${route.areaCode ?? ''}|${route.countries.join(',')}`;
 
 // Each head with each of the digits behind it.
-const extended = (heads: readonly string[], digits: string): string[] =>
+const extended = (
+  heads: readonly string[],
+  digits: string,
+): readonly string[] =>
   heads.flatMap(head => Array.from(digits, digit => head + digit));
 
 function blocksOf(range: Range): readonly Block[] {
-  const prefixes = range.digits.reduce<readonly string[]>(extended, ['']);
+  const prefixes = range.digits.reduce<readonly string[]>(
+    (heads, digits) => extended(heads, digits),
+    [''],
+  );
   return prefixes.map(prefix => ({
     prefix,
     weight: 10 ** (range.length - prefix.length),

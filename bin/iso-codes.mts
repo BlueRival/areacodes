@@ -3,14 +3,16 @@
 // does not run it, because anyone can edit Wikidata: run it with `npm run iso-codes`, and read
 // the change before it is merged.
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseConfig } from '../update/config.mts';
 import { parseCsv } from '../update/csv.mts';
 
 const QUERY =
   'SELECT ?iso ?geo WHERE { ?region wdt:P300 ?iso ; wdt:P1566 ?geo . }';
+// The same file as `regions` in update/config.json.
+const REGIONS =
+  'https://download.geonames.org/export/dump/admin1CodesASCII.txt';
 const ENDPOINT = 'https://query.wikidata.org/sparql';
 
 const folder = fileURLToPath(new URL('../update', import.meta.url));
@@ -25,9 +27,8 @@ async function download(url: string): Promise<string> {
   return await response.text();
 }
 
-const config = parseConfig(readFileSync(join(folder, 'config.json'), 'utf8'));
 const [regions, answer] = await Promise.all([
-  download(config.regions),
+  download(REGIONS),
   download(`${ENDPOINT}?query=${encodeURIComponent(QUERY)}`),
 ]);
 const keys = new Map(

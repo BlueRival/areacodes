@@ -163,11 +163,12 @@ interface Reading {
 // 'Campinas - SP' is a town and its state. 'Shenyang/Tieling, Liaoning' is two towns and theirs.
 function readName(name: string, regions: Gazetteer['regions']): Reading {
   const text = name.replaceAll(/\([^)]*\)+/gu, '');
-  const [, names, last] = /^(.*)(?:,| - )([^,]*)$/u.exec(text) ?? [];
-  const region = regions.get(regionKey(last ?? ''));
-  return names === undefined || region === undefined
+  const at = Math.max(text.lastIndexOf(','), text.lastIndexOf(' - '));
+  const last = text.slice(at).replace(/^(?:,| - )/u, '');
+  const region = at === -1 ? undefined : regions.get(regionKey(last));
+  return region === undefined
     ? { names: text }
-    : { names, region };
+    : { names: text.slice(0, at), region };
 }
 
 // The places with the name, in the region when there is one with the name there.

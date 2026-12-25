@@ -69,7 +69,7 @@ type RangeRow = Omit<z.infer<typeof RANGE_ROW>, 'Regions'> & {
 };
 
 const FIXED = new Set(['FIXED_LINE', 'FIXED_LINE_OR_MOBILE']);
-const FIELD = /\s*(?:"((?:[^"]|"")*)"|([^;"]*))\s*(?:;|$)/uy;
+const FIELD = /(?:\s*"((?:[^"]|"")*)"\s*|([^;"]*))(?:;|$)/uy;
 
 function fieldsOf(line: string): readonly (string | undefined)[] {
   const fields: (string | undefined)[] = [];
@@ -146,7 +146,7 @@ const longestOf = (lengths: string): number =>
   Math.max(...lengths.split(/[,-]/u).map(Number));
 
 const digitsOfPrefix = (prefix: string): readonly string[] =>
-  (prefix.match(/\[[^\]]*\]|./gu) ?? []).map(digitsOf);
+  (prefix.match(/\[[^[\]]*\]|./gu) ?? []).map(digitsOf);
 
 function rangeOf({ Regions, ...row }: RangeRow): Range {
   const areaCodeLength = row['Area Code Length'];

@@ -52,16 +52,20 @@ const LONGEST_COUNTRY_CODE = 3;
 const ZERO = 0x30;
 const NINE = 0x39;
 
-// The number itself: digits and the marks people write between them, after a plus sign or not.
-const WRITTEN = /^[\s([]*\+?[\d\s()[\]./~*\p{Pd}]+$/u;
+// No phone number is written with more characters than this. libphonenumber has the same limit.
+const LONGEST_TEXT = 250;
+
+// The number itself: digits and the marks people write between them, and a plus sign.
+const WRITTEN = /^[\d\s()[\]./~*+\p{Pd}]+$/u;
 // The same in the form nearly every number has, which is read without the steps for the others.
 const USUAL = /^\+?[\d ().-]+$/;
 const PLAIN = /^[\x20-\x7E]*$/u;
 const SCHEME = /^tel:/iu;
 const EXTENSION =
-  /(?:;ext=|[\s,.\p{Pd}]*(?:\bext(?:ensio)?n?\b|(?<=\d\s*)x|#|,)[.:\s]*)\d{1,9}#?$/iu;
+  /(?:,?\s?(?:;ext=|\bext(?:ensio)?n?\b|(?<=[\d\s])x|#)|,{1,3})[.:\s]*\d{1,9}#?$/iu;
+const LETTERS = /[a-z]/giu;
 // Fewer letters are not a word on the keys of a phone, but a mistake.
-const KEYPAD_WORD = /(?:[^a-z]*[a-z]){3}/iu;
+const SHORTEST_WORD = 3;
 const KEYS = '22233344455566677778889999';
 const ARABIC_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/gu;
 
@@ -111,9 +115,8 @@ function plainText(text: string): string {
         .normalize('NFKC')
         .replace(ARABIC_DIGITS, digit => String(digit.charCodeAt(0) % 16));
   const number = plain.trim().replace(SCHEME, '').replace(EXTENSION, '');
-  return KEYPAD_WORD.test(number)
-    ? number.replaceAll(/[a-z]/giu, keyOf)
-    : number;
+  const letters = number.match(LETTERS)?.length ?? 0;
+  return letters < SHORTEST_WORD ? number : number.replaceAll(LETTERS, keyOf);
 }
 
 // What is left of the digits after the national prefix, when they start with one.
@@ -190,6 +193,19 @@ function dialedIn(
   return abroad ?? numberIn(plan, withoutCountryCode(plan, digits));
 }
 
+// The text without its extension, or nothing when it is not written like a phone number.
+function writtenNumber(phoneNumber: string): string {
+  if (phoneNumber.length > LONGEST_TEXT) {
+    return '';
+  }
+  if (USUAL.test(phoneNumber)) {
+    return phoneNumber;
+  }
+  const text = plainText(phoneNumber);
+  const isPlusFirst = text.lastIndexOf('+') <= text.search(/\d/u);
+  return isPlusFirst && WRITTEN.test(text) ? text : '';
+}
+
 // Reads one character code after the other, which takes half the time of a regular expression.
 function digitsIn(text: string): string {
   let digits = '';
@@ -231,10 +247,8 @@ export function readPhoneNumber(
   country: string | undefined,
   plans: Plans,
 ): PhoneNumber {
-  const isUsual = USUAL.test(phoneNumber);
-  const text = isUsual ? phoneNumber : plainText(phoneNumber);
-  const isWritten = isUsual || WRITTEN.test(text);
-  const digits = isWritten ? digitsIn(text) : '';
+  const text = writtenNumber(phoneNumber);
+  const digits = digitsIn(text);
   const number =
     digits === ''
       ? undefined

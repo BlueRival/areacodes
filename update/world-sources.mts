@@ -90,7 +90,7 @@ const linesOf = (text: string): readonly string[] =>
 
 /** The places of a GeoNames dump, without the sections of cities. */
 export const namedPlaces = (text: string): readonly NamedPlace[] =>
-  linesOf(text).flatMap(placeOf);
+  linesOf(text).flatMap((line, index) => placeOf(line, index));
 
 /** The states and provinces of admin1CodesASCII.txt, with their ISO 3166-2 codes. */
 export function admin1Regions(
