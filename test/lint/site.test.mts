@@ -119,6 +119,28 @@ describe('site/, checked against the specification of the website', () => {
   it.each([
     // Section 1: the folder.
     [
+      'a summary that is too long for the page',
+      changed({
+        'project.yaml': PROJECT.replace(
+          'one thing well.',
+          `one thing ${'very '.repeat(50)}well.`,
+        ),
+      }),
+      'a paragraph has at most 260 characters',
+    ],
+    [
+      'a paragraph that is too long for the page',
+      changed({ [POINTS]: `## Points\n\n${'very '.repeat(60)}long\n` }),
+      'pages/overview/overview.md: a paragraph has at most 260 characters',
+    ],
+    [
+      'a softened number in the release history',
+      changed({
+        [HISTORY]: '## 1.0.0 - 2019-02-20\n\n- It has about 17 codes.\n',
+      }),
+      'pages/overview/history.md: "about 1" softens a number',
+    ],
+    [
       'a file the folder does not name',
       changed({ 'notes.txt': '' }),
       'names no such file',

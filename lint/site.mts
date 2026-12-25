@@ -248,6 +248,32 @@ function markdownFileProblems(files: Files): readonly string[] {
     ]);
 }
 
+// The website refuses a page with a longer paragraph, or with one of these words in front of a
+// number. The summary of project.yaml is a paragraph of the page.
+const LONGEST_PARAGRAPH = 260;
+const SOFTENED =
+  /\b(?:approximately|approx|roughly|(?:nearly|almost|about|around) (?:\d|one|two|a year))/giu;
+
+function wordingProblems(path: string, text: string): readonly string[] {
+  const paragraphs = path.endsWith('.md')
+    ? new Lexer()
+        .lex(text)
+        .filter(token => token.type === 'paragraph')
+        .map(token => token.raw.trim())
+    : text.split('\n').map(line => line.replace(/^\w+: /u, ''));
+  return [
+    ...paragraphs
+      .filter(item => item.length > LONGEST_PARAGRAPH && !item.startsWith('!['))
+      .map(
+        item =>
+          `${path}: a paragraph has at most ${String(LONGEST_PARAGRAPH)} characters: "${item.slice(0, 70)}..."`,
+      ),
+    ...(text.match(SOFTENED) ?? []).map(
+      found => `${path}: "${found}" softens a number.`,
+    ),
+  ];
+}
+
 /** Every problem the website would find in the folder. */
 export function siteProblems(files: Files): readonly string[] {
   const folder = folderProblems(files);
@@ -259,6 +285,9 @@ export function siteProblems(files: Files): readonly string[] {
     ...projectProblems(files),
     ...(files.has(PAGE) ? pageProblems(files) : []),
     ...markdownFileProblems(files),
+    ...[...files]
+      .filter(([path]) => path === PROJECT || path.endsWith('.md'))
+      .flatMap(([path, text]) => wordingProblems(path, text)),
     ...(history === undefined ? [] : historyProblems(history)),
   ];
 }

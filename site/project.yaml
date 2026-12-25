@@ -5,7 +5,7 @@ released: true
 categories: [data, location]
 mascot: bison
 tag_line: areacodes tells you the country, state, city and location of a phone number of any country, and finds the area codes near a place.
-summary: areacodes tells you the country, and where possible the state, city and location, of a phone number of any country, and finds the area codes near a place. We wrote it for apps that need a rough idea of where a number is from, without sending the number anywhere.
+summary: areacodes tells you the country of a phone number and, where possible, its state, city and location. It also finds the area codes near a place. We wrote it for apps that need a rough idea of where a number is from, without sending it anywhere.
 repository: https://github.com/BlueRival/areacodes
 first_released: 2014
 requirements:

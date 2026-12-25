@@ -1,6 +1,6 @@
 ## 2.0.0 - 2026-12-25
 
-- Added: the country codes and area codes of every country, about 17,500 area codes, and a record for each country.
+- Added: the country codes and area codes of every country, more than 17,500 area codes, and a record for each country.
 - Added: `lookup()` reads the phone numbers of every country. The option `country` says where a number without a plus sign is dialed.
 - Added: the field `countryCode` in every record and query, and the type `'country'`.
 - Changed: `lookup()` and `get()` resolve to a list of records, empty when there is none. They resolved to one record or `undefined`.
