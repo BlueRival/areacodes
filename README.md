@@ -94,7 +94,7 @@ The records are of the type `AreaCode`. There is one for each area code in each 
 | `country`     | ISO 3166-1 alpha-2 code of the country                                                                                                                             |
 | `region`      | ISO 3166-2 code of the state or province, without the country: `'CO'`, `'BE'`                                                                                      |
 | `regionName`  | Name of the state or province                                                                                                                                      |
-| `city`        | The most populous place among the places the code serves                                                                                                           |
+| `city`        | The most populous of the places where many of its numbers are                                                                                                      |
 | `location`    | A `Location`, with `latitude` and `longitude`: the middle of the places it serves. For islands and whole countries it is the place nearest to that middle, on land |
 | `overlays`    | The other codes that serve the same area. Known for country code 1 only, and empty elsewhere                                                                       |
 

@@ -22,6 +22,8 @@ export interface Range {
   readonly length: number;
   /** True for the ranges of ordinary numbers that belong to a place. */
   readonly geographic: boolean;
+  /** True for fixed lines, whose places are more exact than those of mobile numbers. */
+  readonly fixed: boolean;
   /** How many leading digits are the area code, when the source says it. */
   readonly areaCodeLength?: number;
   /** The digits people write as the first group of the number. */
@@ -154,6 +156,7 @@ function rangeOf({ Regions, ...row }: RangeRow): Range {
   return {
     digits: digitsOfPrefix(row.Prefix),
     length: longestOf(row.Length),
+    fixed: isFixed,
     geographic: isFixed || areaCodeLength > 0,
     ...(areaCodeLength > 0 ? { areaCodeLength } : {}),
     ...(firstGroup === undefined ? {} : { firstGroup }),

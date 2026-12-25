@@ -14,6 +14,7 @@ const range = (prefix: string, country: string, place?: string): Range => ({
   digits: Array.from(prefix),
   length: 10,
   geographic: place !== undefined,
+  fixed: true,
   ...(place === undefined ? {} : { areaCodeLength: 2, place }),
   countries: [country],
 });

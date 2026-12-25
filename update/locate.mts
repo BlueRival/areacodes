@@ -1,6 +1,6 @@
 // Finds the city, the state or province and the location of an area code outside +1 from the names
-// libphonenumber has for its places, in the places of GeoNames. As in +1, the city is the most
-// populous of them, and the location is their middle.
+// libphonenumber has for its places, in the places of GeoNames. The city is the most populous of
+// those with many of its numbers, and the location is the middle of them all.
 //
 // Many places share a name. In most countries the area codes that start with the same digits are
 // near each other, so of the places with a name the one nearest to those neighbors is the right
@@ -61,6 +61,8 @@ export interface Gazetteer {
 /** A town a name stands for, and the places it can be. */
 interface Town {
   readonly areaCode: string;
+  /** How many numbers of the area code are there. */
+  readonly numbers: number;
   readonly candidates: readonly NamedPlace[];
   /** True when only a part of the name is known, so its neighbors have to confirm it. */
   readonly partly: boolean;
@@ -82,6 +84,8 @@ const MAX_NEIGHBORS = 25;
 const CLEARLY_LARGER = 4;
 // A state with this share of its people in one city is that city, such as Moscow.
 const CITY_STATE = 0.8;
+// A place with a smaller share than this of the numbers of the first place is not the main city.
+const MANY = 0.1;
 // The codes of a country follow its map when neighbors are nearer than this share of the distance
 // between any two of its places.
 const NEAR = 0.5;
@@ -182,7 +186,7 @@ function candidates(
 function townsOf(
   { names, region }: Reading,
   places: Gazetteer['places'],
-): readonly Omit<Town, 'areaCode'>[] {
+): readonly Omit<Town, 'areaCode' | 'numbers'>[] {
   const readings = [
     { list: [names], partly: false },
     { list: names.split(/[/,&]| - | and /u), partly: false },
@@ -207,15 +211,27 @@ function read(
   { places, regions }: Gazetteer,
   regionNames: ReadonlySet<string>,
 ): Named {
-  const towns = area.places.filter(name => !regionNames.has(name));
+  // Next to the names of towns, the name of a state is the state: 'Pernambuco' is not Recife in
+  // an area code that has 'Petrolina - PE' too.
+  const isState = (name: string): boolean =>
+    regionNames.has(name) ||
+    (regions.has(regionKey(name)) &&
+      area.places.some(
+        other => readName(other.name, regions).region !== undefined,
+      ));
+  const towns = area.places.filter(({ name }) => !isState(name));
   const region = area.places
-    .map(name => readName(name, regions).region ?? regions.get(regionKey(name)))
+    .map(
+      ({ name }) =>
+        readName(name, regions).region ?? regions.get(regionKey(name)),
+    )
     .find(found => found !== undefined);
   return {
     area,
-    towns: towns.flatMap(name =>
+    towns: towns.flatMap(({ name, numbers }) =>
       townsOf(readName(name, regions), places).map(town => ({
         areaCode: area.areaCode,
+        numbers,
         ...town,
       })),
     ),
@@ -229,7 +245,7 @@ function namesOfRegions(
   { regions, cityStates }: Gazetteer,
 ): ReadonlySet<string> {
   const counts = new Map<string, number>();
-  for (const name of areas.flatMap(area => area.places)) {
+  for (const { name } of areas.flatMap(area => area.places)) {
     counts.set(name, (counts.get(name) ?? 0) + 1);
   }
   const isState = (name: string): boolean => {
@@ -304,9 +320,6 @@ function followsMap(towns: readonly Town[], neighbors: Neighbors): boolean {
   return shares.length > 0 && median(shares) < NEAR;
 }
 
-const mostPopulous = (places: readonly NamedPlace[]): NamedPlace | undefined =>
-  places.toSorted((left, right) => right.population - left.population)[0];
-
 // The place with far more people than any other of its name.
 function clearlyLargest({ candidates: places }: Town): NamedPlace | undefined {
   const [first, second] = places.toSorted(
@@ -349,15 +362,30 @@ function townName(name: string, { regions }: Gazetteer): string | undefined {
   return isTown ? names.trim() : undefined;
 }
 
+interface Found {
+  readonly place: NamedPlace;
+  readonly numbers: number;
+}
+
+// The most populous of the places that have many of the numbers.
+function mainOf(found: readonly Found[]): NamedPlace | undefined {
+  const most = Math.max(...found.map(({ numbers }) => numbers));
+  return found
+    .filter(({ numbers }) => numbers >= MANY * most)
+    .map(({ place }) => place)
+    .toSorted((left, right) => right.population - left.population)[0];
+}
+
 function located(
   { area, region }: Named,
-  found: readonly NamedPlace[],
+  found: readonly Found[],
   names: Gazetteer,
 ): Located {
-  const main = mostPopulous(found);
+  const main = mainOf(found);
   if (main === undefined) {
-    const [first = ''] = area.places;
-    const city = townName(first, names);
+    const city = area.places
+      .slice(0, 1)
+      .map(({ name }) => townName(name, names))[0];
     return {
       ...regionFields(region),
       ...(city === undefined ? {} : { city }),
@@ -366,7 +394,26 @@ function located(
   return {
     ...regionFields(names.byAdmin1.get(main.admin1)),
     city: main.name,
-    location: middle(found.map(place => place.location)),
+    location: middle(
+      [...new Set(found.map(({ place }) => place))].map(
+        place => place.location,
+      ),
+    ),
+  };
+}
+
+// The place of each town of a country that can be told.
+function placeFinder(
+  towns: readonly Town[],
+): (town: Town) => NamedPlace | undefined {
+  const neighbors = neighborsByPrefix(towns);
+  const mapped = followsMap(towns, neighbors);
+  return town => {
+    const near = mapped ? neighborsOf(town, neighbors) : [];
+    if (near.length > 0) {
+      return nearNeighbors(town, near);
+    }
+    return town.partly ? undefined : clearlyLargest(town);
   };
 }
 
@@ -377,21 +424,17 @@ export function locate(
 ): readonly Placed[] {
   const regionNames = namesOfRegions(areas, names);
   const all = areas.map(area => read(area, names, regionNames));
-  const towns = all.flatMap(named => named.towns);
-  const neighbors = neighborsByPrefix(towns);
-  const mapped = followsMap(towns, neighbors);
-  const placeOf = (town: Town): NamedPlace | undefined => {
-    const near = mapped ? neighborsOf(town, neighbors) : [];
-    if (near.length > 0) {
-      return nearNeighbors(town, near);
-    }
-    return town.partly ? undefined : clearlyLargest(town);
-  };
+  const placeOf = placeFinder(all.flatMap(named => named.towns));
   return all.map(named => {
-    const found = named.towns.flatMap(town => placeOf(town) ?? []);
+    const found = named.towns.flatMap(town => {
+      const place = placeOf(town);
+      return place === undefined ? [] : [{ place, numbers: town.numbers }];
+    });
     // The only area code of a country serves all of it.
     const places =
-      found.length === 0 && all.length === 1 ? names.all : [...new Set(found)];
+      found.length === 0 && all.length === 1
+        ? names.all.map(place => ({ place, numbers: 1 }))
+        : found;
     return {
       areaCode: named.area.areaCode,
       located: located(named, places, names),

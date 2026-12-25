@@ -39,6 +39,7 @@ describe('numberRanges', () => {
         digits: ['3', '0124', '0123456789'],
         length: 11,
         geographic: true,
+        fixed: true,
         firstGroup: 2,
         countries: ['DE'],
         place: 'Berlin; the "city"',
@@ -66,7 +67,13 @@ describe('numberRanges', () => {
   it('reads a file with no columns for the area code, the format and the place', () => {
     const text = 'Prefix;Length;Type;Tariff;Regions\n1;8;MOBILE;x;"SG"';
     expect(numberRanges(text, '65')).toEqual([
-      { digits: ['1'], length: 8, geographic: false, countries: ['SG'] },
+      {
+        digits: ['1'],
+        length: 8,
+        geographic: false,
+        fixed: false,
+        countries: ['SG'],
+      },
     ]);
   });
 

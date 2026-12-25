@@ -39,7 +39,11 @@ const find = (
       Object.entries(areas).map(([areaCode, names]) => ({
         areaCode,
         country: 'DE',
-        places: names,
+        // A name with a number behind a colon has that many numbers.
+        places: names.map(text => {
+          const [name = '', numbers = '100'] = text.split(':');
+          return { name, numbers: Number(numbers) };
+        }),
       })),
       gazetteer(places, regions),
     ).map(({ areaCode, located }) => [areaCode, located]),
@@ -90,6 +94,34 @@ describe('locate', () => {
     expect(found.get('1')).toEqual({ city: 'Neustadt' });
     expect(found.get('2')).toEqual({ city: 'Nowhere' });
     expect(found.get('3')?.location?.latitude).toBe(51);
+  });
+
+  it('names no city that only a few of the numbers are in', () => {
+    const found = find({ 1: ['Dachau:100', 'Munich:9', 'Freising:10'] }, [
+      place('Munich', [48, 11], { population: 1_000_000 }),
+      place('Freising', [48, 12], { population: 5000 }),
+      place('Dachau', [48, 13]),
+    ]);
+    expect(found.get('1')?.city).toBe('Freising');
+  });
+
+  it('reads the name of a state next to its towns as the state', () => {
+    const towns = [
+      place('Dresden', [51, 13], {
+        alternateNames: ['Saxony'],
+        admin1: '2',
+        population: 500_000,
+      }),
+      place('Leipzig', [51, 12], { admin1: '2', population: 400_000 }),
+      place('Elsewhere', [50, 12]),
+    ];
+    const other = ['Elsewhere'];
+    expect(
+      find({ 1: ['Saxony', 'Leipzig - Saxony'], 2: other }, towns).get('1'),
+    ).toMatchObject({ city: 'Leipzig' });
+    expect(find({ 1: ['Saxony'], 2: other }, towns).get('1')).toMatchObject({
+      city: 'Dresden',
+    });
   });
 
   it('knows only the state when the source names no town', () => {

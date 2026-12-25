@@ -8,12 +8,18 @@
 import { firstOrder, groupBy } from './group.mts';
 import type { CallingCode, Range } from './ranges.mts';
 
-/** An area code in a country, with the names the source has for its places. */
+/** The name the source has for a place, and how many numbers of an area code are there. */
+export interface PlaceName {
+  readonly name: string;
+  readonly numbers: number;
+}
+
+/** An area code in a country, with its places. */
 export interface Area {
   readonly areaCode: string;
   readonly country: string;
   /** The name with the most numbers first. */
-  readonly places: readonly string[];
+  readonly places: readonly PlaceName[];
 }
 
 /** The numbers that start with the prefix belong to the area code, or only to the countries. */
@@ -41,6 +47,7 @@ interface Labeled {
   readonly prefix: string;
   readonly route: Omit<Route, 'prefix'>;
   readonly place?: string;
+  readonly fixed: boolean;
   readonly weight: number;
 }
 
@@ -171,6 +178,7 @@ function label(blocks: readonly Block[], codeOf: CodeOf): readonly Labeled[] {
   return coded.map(({ block: { prefix, weight, range }, areaCode }) => ({
     prefix,
     weight,
+    fixed: range.fixed,
     ...(range.place === undefined ? {} : { place: range.place }),
     route: {
       ...(areaCode !== '' && named.has(areaCode) ? { areaCode } : {}),
@@ -183,11 +191,12 @@ interface Served {
   readonly areaCode: string;
   readonly country: string;
   readonly place: string;
+  readonly fixed: boolean;
   readonly weight: number;
 }
 
 // The numbers of an area code, once for each country that has it.
-function servedBy({ route, place, weight }: Labeled): readonly Served[] {
+function servedBy({ route, place, fixed, weight }: Labeled): readonly Served[] {
   const { areaCode, countries } = route;
   return areaCode === undefined || place === undefined
     ? []
@@ -195,8 +204,20 @@ function servedBy({ route, place, weight }: Labeled): readonly Served[] {
         areaCode,
         country,
         place,
+        fixed,
         weight,
       }));
+}
+
+// The places of the numbers of an area code, the one with the most numbers first. Those of its
+// fixed lines, when it has any: of a mobile number the source often knows only the state.
+function placesOf(items: readonly Served[]): readonly PlaceName[] {
+  const fixed = items.filter(item => item.fixed);
+  const best = fixed.length > 0 ? fixed : items;
+  return byWeight(best, item => item.place).map(([name, own]) => ({
+    name,
+    numbers: total(own),
+  }));
 }
 
 // The area code all the items are of, with their places.
@@ -204,7 +225,7 @@ const areaOf = (items: readonly Served[]): readonly Area[] =>
   items.slice(0, 1).map(({ areaCode, country }) => ({
     areaCode,
     country,
-    places: byWeight(items, item => item.place).map(([place]) => place),
+    places: placesOf(items),
   }));
 
 function areasOf(labeled: readonly Labeled[]): readonly Area[] {

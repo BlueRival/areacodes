@@ -17,13 +17,17 @@ const range = (
   digits: Array.from(prefix),
   length: 8,
   geographic: true,
+  fixed: true,
   countries: ['DE'],
   ...(place === '' ? {} : { place }),
   ...fields,
 });
 
 const codes = (code: CallingCode, ranges: readonly Range[]) =>
-  findAreas(code, ranges).areas.map(area => [area.areaCode, ...area.places]);
+  findAreas(code, ranges).areas.map(area => [
+    area.areaCode,
+    ...area.places.map(place => place.name),
+  ]);
 
 describe('findAreas', () => {
   it('takes the length of the area code that the source gives', () => {
@@ -75,6 +79,19 @@ describe('findAreas', () => {
     ];
     expect(codes(TRUNK, ranges)).toEqual([
       ['30', 'Spandau', 'Berlin', 'Potsdam'],
+    ]);
+  });
+
+  it('takes the places of the fixed lines, when an area code has any', () => {
+    const areaCodeLength = 2;
+    const { areas } = findAreas(TRUNK, [
+      range('19', 'Bavaria', { areaCodeLength, fixed: false, length: 9 }),
+      range('193', 'Campinas', { areaCodeLength }),
+      range('20', 'Saxony', { areaCodeLength, fixed: false }),
+    ]);
+    expect(areas.map(area => area.places)).toEqual([
+      [{ name: 'Campinas', numbers: 100_000 }],
+      [{ name: 'Saxony', numbers: 1_000_000 }],
     ]);
   });
 
