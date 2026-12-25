@@ -69,6 +69,7 @@ describe('buildAreaCodes', () => {
     );
     expect(built).toEqual([
       {
+        countryCode: '1',
         areaCode: '303',
         type: 'geographic',
         country: 'US',
@@ -135,7 +136,7 @@ describe('buildAreaCodes', () => {
       }),
     );
     expect(built).toEqual([
-      { areaCode: '800', type: 'toll-free', overlays: [] },
+      { countryCode: '1', areaCode: '800', type: 'toll-free', overlays: [] },
     ]);
   });
 
@@ -154,7 +155,7 @@ describe('buildAreaCodes', () => {
       }),
     );
     expect(built).toEqual([
-      { areaCode: '800', type: 'toll-free', overlays: [] },
+      { countryCode: '1', areaCode: '800', type: 'toll-free', overlays: [] },
     ]);
   });
 
@@ -172,7 +173,13 @@ describe('buildAreaCodes', () => {
       }),
     );
     expect(built).toEqual([
-      { areaCode: '600', type: 'non-geographic', country: 'CA', overlays: [] },
+      {
+        countryCode: '1',
+        areaCode: '600',
+        type: 'non-geographic',
+        country: 'CA',
+        overlays: [],
+      },
     ]);
   });
 
@@ -185,7 +192,13 @@ describe('buildAreaCodes', () => {
       }),
     );
     expect(built).toEqual([
-      { areaCode: '544', type: 'non-geographic', country: 'US', overlays: [] },
+      {
+        countryCode: '1',
+        areaCode: '544',
+        type: 'non-geographic',
+        country: 'US',
+        overlays: [],
+      },
     ]);
   });
 
@@ -210,6 +223,7 @@ describe('buildAreaCodes', () => {
       }),
     );
     expect(built[0]).toEqual({
+      countryCode: '1',
       areaCode: '876',
       type: 'geographic',
       country: 'JM',
@@ -378,7 +392,13 @@ describe('buildAreaCodes', () => {
       }),
     );
     expect(built).toEqual([
-      { areaCode: '264', type: 'geographic', country: 'AI', overlays: [] },
+      {
+        countryCode: '1',
+        areaCode: '264',
+        type: 'geographic',
+        country: 'AI',
+        overlays: [],
+      },
     ]);
   });
 
@@ -386,6 +406,7 @@ describe('buildAreaCodes', () => {
     const built = buildAreaCodes(sources({ codes: [code({ code: '719' })] }));
     expect(built).toEqual([
       {
+        countryCode: '1',
         areaCode: '719',
         type: 'geographic',
         country: 'US',

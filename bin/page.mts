@@ -2,7 +2,7 @@
 // which builds first, after a change to update/page.mts or to the text around a count.
 
 import { fileURLToPath } from 'node:url';
-import { AREA_CODES } from '../dist/records.js';
+import { RECORDS } from '../dist/records.js';
 import { writePage } from './page-files.mts';
 
-writePage(fileURLToPath(new URL('..', import.meta.url)), AREA_CODES);
+writePage(fileURLToPath(new URL('..', import.meta.url)), RECORDS);

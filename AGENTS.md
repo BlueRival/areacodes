@@ -15,7 +15,7 @@ The home page of this package is https://bluerival.com/oss/areacodes. package.js
   switches a lint rule or the type check off. A lint rule changes only in `.oxlintrc.json`.
 - Code returns new values and does not change its inputs. Side effects stay at the edges: the files and the network
   of `update/` and `bin/`.
-- `src/data.ts` is written only by `npm run update`, never by hand.
+- `src/data.ts` and `src/world.ts` are written only by `npm run update`, never by hand.
 - One GitHub issue per piece of work. The branch is named `<issue>-<short name>`, and commit messages start with the
   issue number, for example `#9 ...`.
 - Every pull request has exactly one `change_scope:` line (`revision`, `minor` or `major`) and a `## Change log`

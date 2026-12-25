@@ -3,20 +3,22 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import * as geo from '../../src/geo';
-import { AREA_CODES } from '../../src/records';
+import { RECORDS } from '../../src/records';
 import { buildIndex, nearest } from '../../src/search';
 
 vi.mock(import('../../src/geo.js'), async importOriginal => {
   const actual = await importOriginal();
-  return { ...actual, distanceKm: vi.fn(actual.distanceKm) };
+  return { ...actual, chordSquared: vi.fn(actual.chordSquared) };
 });
 
 describe('nearest', () => {
-  it('measures the distance to each record with a location once, and no more', () => {
-    const index = buildIndex(AREA_CODES);
-    const located = AREA_CODES.filter(record => record.location !== undefined);
-    vi.mocked(geo.distanceKm).mockClear();
-    nearest(index, { latitude: 40, longitude: -100 }, { limit: 5 });
-    expect(geo.distanceKm).toHaveBeenCalledTimes(located.length);
+  it('with a limit, measures only the places whose latitude is near enough', () => {
+    const index = buildIndex(RECORDS, []);
+    vi.mocked(geo.chordSquared).mockClear();
+    nearest(index, { latitude: 48.86, longitude: 2.35 }, { limit: 5 });
+    expect(index.byLatitude.length).toBeGreaterThan(10_000);
+    expect(vi.mocked(geo.chordSquared).mock.calls.length).toBeLessThan(
+      index.byLatitude.length / 2,
+    );
   });
 });

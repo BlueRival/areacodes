@@ -19,6 +19,7 @@ export type {
   AreaCode,
   AreaCodeType,
   Location,
+  LookupOptions,
   Nearby,
   NearestOptions,
   Query,

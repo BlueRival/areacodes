@@ -15,21 +15,21 @@
   "size": {
     "comparablePackages": [
       {
-        "name": "areacode-city-states",
-        "why": "Looks up the city and state of a US or Canadian phone number or area code, from data held in memory: a fork of an older areacodes.",
-        "unpackedBytes": 63085
+        "name": "google-libphonenumber",
+        "why": "Reads and checks the phone numbers of every country, from data held in memory. It does not know their places.",
+        "unpackedBytes": 614629
       },
       {
-        "name": "phone-number-to-timezone",
-        "why": "Finds the place and time zone of a NANP phone number or area code, from data held in memory.",
-        "unpackedBytes": 91693
+        "name": "awesome-phonenumber",
+        "why": "Reads and checks the phone numbers of every country, from data held in memory. It does not know their places.",
+        "unpackedBytes": 733699
       },
       {
-        "name": "areacode-to-zipcode",
-        "why": "Gives the city, state, country and a ZIP code of an area code, from data held in memory.",
-        "unpackedBytes": 169203
+        "name": "libphonenumber-geo-carrier",
+        "why": "Gives the place, carrier and time zone of the phone numbers of every country, from data in the package.",
+        "unpackedBytes": 12989854
       }
     ],
-    "ceilingBytes": 114616
+    "ceilingBytes": 917123
   }
 }

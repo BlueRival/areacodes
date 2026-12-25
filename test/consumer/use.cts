@@ -4,8 +4,10 @@ import { InvalidInputError, lookup, type AreaCode } from 'areacodes';
 
 export async function cityOf(phoneNumber: string): Promise<string> {
   try {
-    const record: AreaCode | undefined = await lookup(phoneNumber);
-    return record?.city ?? 'not in service';
+    const records: readonly AreaCode[] = await lookup(phoneNumber, {
+      country: 'US',
+    });
+    return records.map(record => record.city ?? 'no city').join();
   } catch (error) {
     if (error instanceof InvalidInputError) {
       return 'not a phone number';

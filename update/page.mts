@@ -1,7 +1,7 @@
 // Writes what the web page (site/pages/overview) says about the data: the map with one dot for
-// each area code that has a location, and the counts in the text. `npm run update` and
+// each area code of +1 that has a location, and the counts in the text. `npm run update` and
 // `npm run page` write both files; test/update/page.test.mts fails when they differ from
-// src/data.ts.
+// src/data.ts and src/world.ts.
 
 import type { AreaCode, Location } from '../src/types.ts';
 import { OUTLINE } from './outline.mts';
@@ -95,22 +95,27 @@ function names(lettering: Lettering): readonly string[] {
   ];
 }
 
+// The dots of the map: the area codes of +1 that have a location.
+const dotsOf = (records: readonly AreaCode[]): readonly string[] =>
+  records.flatMap(({ countryCode, areaCode, location }) =>
+    countryCode === '1' && areaCode !== undefined && location !== undefined
+      ? [dot(areaCode, location)]
+      : [],
+  );
+
 /**
  * The map of the web page, as an SVG: the outline of the land, and on it one dot for each area
- * code that has a location.
+ * code of +1 that has a location.
  */
 export function renderMap(records: readonly AreaCode[]): string {
   const { main } = VIEWS;
-  const dots = records.flatMap(({ areaCode, location }) =>
-    location === undefined ? [] : [dot(areaCode, location)],
-  );
   return `${[
     `<svg class="site-drawing" viewBox="0 0 ${String(main.box.width)} ${String(main.box.height)}" aria-hidden="true" focusable="false">`,
     STYLE,
     land(),
     ...names(WIDE),
     ...names(PHONE),
-    ...dots,
+    ...dotsOf(records),
     '</svg>',
   ].join('\n')}\n`;
 }
@@ -137,18 +142,14 @@ export function renderPoints(
   text: string,
   records: readonly AreaCode[],
 ): string {
-  const placed = records.filter(({ location }) => location !== undefined);
-  const free = records.filter(({ type }) => type === 'toll-free');
+  const areas = records.filter(({ areaCode }) => areaCode !== undefined);
+  const countries = new Set(records.flatMap(({ country }) => country ?? []));
+  const divided = new Set(areas.flatMap(({ country }) => country ?? []));
   const counts: readonly (readonly [string, string, number])[] = [
-    ['It knows ', ' area codes in ', records.length],
-    ["That's ", ' that have a place, ', placed.length],
-    [' that have a place, ', ' that are toll-free and ', free.length],
-    [
-      ' that are toll-free and ',
-      ' others that have no place',
-      records.length - placed.length - free.length,
-    ],
-    ['dot for each of the ', ' area codes that have a place', placed.length],
+    ['It knows ', ' area codes in ', areas.length],
+    [' area codes in ', ' countries', divided.size],
+    ['The other ', ' countries have none', countries.size - divided.size],
+    ['dot for each of the ', ' area codes', dotsOf(records).length],
   ];
   return counts.reduce(
     (page, [before, after, count]) => withCount(page, [before, after], count),

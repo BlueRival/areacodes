@@ -17,6 +17,7 @@ describe('toAreaCode', () => {
       ['720', '983'],
     ];
     expect(toAreaCode(row)).toStrictEqual({
+      countryCode: '1',
       areaCode: '303',
       type: 'geographic',
       country: 'US',
@@ -31,6 +32,7 @@ describe('toAreaCode', () => {
   it('leaves out each field a code does not have', () => {
     const row: Row = ['800', 'toll-free', null, null, null, null, null, []];
     expect(toAreaCode(row)).toStrictEqual({
+      countryCode: '1',
       areaCode: '800',
       type: 'toll-free',
       overlays: [],
@@ -49,6 +51,7 @@ describe('toAreaCode', () => {
       [],
     ];
     expect(Object.keys(toAreaCode(row))).toEqual([
+      'countryCode',
       'areaCode',
       'type',
       'country',
@@ -61,7 +64,7 @@ describe('toAreaCode', () => {
 
 describe('AREA_CODES', () => {
   it('holds one record per row of the data module, in the order of the codes', () => {
-    const codes = AREA_CODES.map(record => record.areaCode);
+    const codes = AREA_CODES.map(record => record.areaCode ?? '');
     expect(codes.length).toBeGreaterThan(400);
     expect(codes).toEqual(codes.toSorted((a, b) => a.localeCompare(b)));
     expect(new Set(codes).size).toBe(codes.length);

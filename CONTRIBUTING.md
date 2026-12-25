@@ -20,7 +20,7 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   version exists than the one `.nvmrc` names, every pull request fails until areacodes is moved
   to it. `.agents/add-a-node-line.md` says how.
 - The source is TypeScript, in `src`. `npm run build` compiles it into `dist`, which is what the
-  package publishes. `dist` is not in git. `src/data.ts` is written by `npm run update` and is
+  package publishes. `dist` is not in git. `src/data.ts` and `src/world.ts` are written by `npm run update` and are
   not edited by hand: see [Data update](#data-update).
 - The update is in `update`, and the scripts in `bin` and `lint` are TypeScript too.
   Node.js runs them as they are, with no build before them.
@@ -63,6 +63,8 @@ Fork the repository on GitHub, make a branch from `main`, and open a pull reques
   `npm run update`, and by `npm run page` with no update; `npm test` fails when they differ from
   it. The outline of the land on the map is `update/outline.mts`, made by `npm run outline` from
   the public domain maps of Natural Earth; the top of `bin/outline.mts` names the files.
+- The codes of the states and provinces are in `update/iso-3166-2.json`, made by `npm run iso-codes` from Wikidata.
+  Anyone can edit Wikidata, so the weekly update does not run it: run it by hand, and read the change.
 - `npm run metrics` measures the health of the project and prints each value next to the one
   in `metrics.json`:
   - line and branch coverage, the test count and the run time of the tests;
