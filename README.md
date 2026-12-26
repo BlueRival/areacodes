@@ -8,21 +8,28 @@
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/BlueRival/areacodes/badge)](https://scorecard.dev/viewer/?uri=github.com/BlueRival/areacodes)
 [![Socket Badge](https://badge.socket.dev/npm/package/areacodes)](https://badge.socket.dev/npm/package/areacodes)
 
-**The country, state, city and location of a phone number of any country, and the area codes near a place, from memory,
-with nothing sent anywhere.**
+**Give it a phone number, and it tells you the country, state and city the number belongs to. Give it a place, and it
+tells you the area codes there. It works for every country, and sends nothing over the network.**
 
 [Documentation and examples](https://bluerival.com/oss/areacodes) | [Change log](https://github.com/BlueRival/areacodes/blob/main/CHANGELOG.md)
 
-areacodes holds the country codes and area codes of the world in memory. It is for JavaScript and TypeScript code that
-needs a rough idea of where a phone number is from, or which area codes serve a place.
+```typescript
+import { lookup } from 'areacodes';
 
-- **Worldwide:** every country, and about 17,500 area codes. A number with no area code gives its country.
-- **Reads what people write:** `020 7946 0018` in Great Britain, `8 (495) 123-45-67` in Russia, `1-800-FLOWERS` in the
-  United States.
-- **Fast:** the data is indexed once, when the package loads. `lookup()` answers in less than a microsecond.
-- **Current:** the data is built again every week from public sources.
-- **Typed:** the records, the queries and the results are TypeScript types.
-- **No dependencies.**
+const [place] = await lookup('+1 303 555 0100');
+
+place.city; // 'Denver'
+place.regionName; // 'Colorado'
+place.country; // 'US'
+```
+
+New to phone numbers and area codes? Read [Phone numbers in one minute](#phone-numbers-in-one-minute) first.
+
+- **Works worldwide:** it knows every country, and about 17,500 area codes.
+- **Reads what people type:** spaces, dashes, dots, brackets, extensions, and words such as `1-800-FLOWERS`.
+- **Fast:** a lookup takes less than a microsecond.
+- **Current:** we check for new area codes every week.
+- **Light:** it installs no other packages. TypeScript types are included.
 
 <br clear="right">
 
@@ -32,36 +39,68 @@ needs a rough idea of where a phone number is from, or which area codes serve a 
 npm install areacodes
 ```
 
-areacodes runs on Node.js 22.18.0 and newer. Its types need TypeScript 4.7 or newer.
+You need Node.js 22.18.0 or newer. If you use TypeScript, you need version 4.7 or newer.
 
-## Quick start
+## Which function do I need?
+
+It depends on what you already have:
+
+| You have                        | You want to know                 | Use                   |
+| ------------------------------- | -------------------------------- | --------------------- |
+| A phone number                  | Where is it from?                | [`lookup`](#lookup)   |
+| A city, a state or an area code | Which area codes belong to it?   | [`find`](#find)       |
+| A point on the map              | Which area codes are used there? | [`nearest`](#nearest) |
+
+**`lookup`: you have a phone number, and want to know where it is from.** For example, a customer types a phone number in
+your sign-up form, and you fill in the country and the city for them. Or you sort incoming calls by state.
 
 ```typescript
-import { lookup, nearest } from 'areacodes';
-
-const records = await lookup('+44 20 7946 0018');
-// [{ countryCode: '44', areaCode: '20', type: 'geographic', country: 'GB', region: 'ENG', regionName: 'England',
-//    city: 'London', location: { latitude: 51.50853, longitude: -0.12574 }, overlays: [] }]
-
-const near = await nearest(
-  { latitude: 52.52, longitude: 13.405 },
-  { limit: 2 },
-);
-// [{ areaCode: { countryCode: '49', areaCode: '30', city: 'Berlin', ... }, distanceKm: 0.6 },
-//  { areaCode: { countryCode: '49', areaCode: '3328', city: 'Teltow', ... }, distanceKm: 16.2 }]
+await lookup('+1 303 555 0100'); // Denver, Colorado, United States
 ```
 
-## Exports
+**`find`: you know the city, the state, the country or the area code.** For example, you show every area code of Colorado in a
+list, or a user picks the area code `303` and you show which city that is. It does not read phone numbers: use `lookup` for
+those.
 
-| Export                                    | What it does                                                           |
-| ----------------------------------------- | ---------------------------------------------------------------------- |
-| [`lookup`](#lookup)                       | Resolves to the area code or country of a phone number.                |
-| [`find`](#find)                           | Resolves to the records that match a query.                            |
-| [`nearest`](#nearest)                     | Resolves to the area codes nearest to a point, with their distance.    |
-| [`get`](#get), [`all`](#all)              | Deprecated: use `find`.                                                |
-| [`InvalidInputError`](#invalidinputerror) | The error a function rejects with when its input cannot be what it is. |
+```typescript
+await find({ country: 'US', region: 'CO' }); // 303, 719, 720, 748, 970 and 983
+await find({ countryCode: '1', areaCode: '303' }); // Denver
+```
 
-## Usage
+**`nearest`: you know where something is, but not what the area codes there are.** For example, you have the coordinates
+of a store and want to offer it a local phone number. `find` with the name of the city gives only that city. `nearest` also
+gives the area codes of the towns around it, and the distance to each one.
+
+```typescript
+await nearest({ latitude: 39.74, longitude: -104.99 }, { limit: 5 });
+// 303, 720 and 983 for Denver, then 748 and 970 for Fort Collins
+```
+
+## Phone numbers in one minute
+
+A full phone number has three parts. This one is in London:
+
+| Part         | In `+44 20 7946 0018` | What it says                                                   |
+| ------------ | --------------------- | -------------------------------------------------------------- |
+| Country code | `44`                  | The country: the United Kingdom. It comes after the plus sign. |
+| Area code    | `20`                  | The city or region in that country: London.                    |
+| The rest     | `7946 0018`           | One phone in London. areacodes does not use this part.         |
+
+**People often leave the country code out.** Inside the United Kingdom, people write the same number as `020 7946 0018`.
+Nothing in that text says "United Kingdom", so you have to tell areacodes the country. The `0` in front is only a signal
+to the phone network. It is not a part of the area code, which is still `20`.
+
+**For some numbers, areacodes cannot tell you the city:**
+
+- Some countries, such as Singapore and France, have no area codes. You get the country.
+- In most countries, mobile numbers have no area code. You get the country. In the United States and Canada they do have
+  one, so you get the city too.
+- Toll-free numbers, such as `1-800-FLOWERS`, belong to no place.
+
+**A number does not say where a person is.** People move and keep their number. Use the result as a good first guess, such
+as a default city in a form, and not as proof.
+
+## Import
 
 **TypeScript, and JavaScript in ES modules:**
 
@@ -75,342 +114,280 @@ import { lookup, find, nearest, InvalidInputError } from 'areacodes';
 const { lookup, find, nearest, InvalidInputError } = require('areacodes');
 ```
 
-The examples below use no type annotations, so they are the same in TypeScript and JavaScript. In CommonJS, put `await`
+All other examples on this page are the same in TypeScript and JavaScript. In CommonJS, put `await`
 inside an `async` function.
 
-Every function returns a promise of a list. When nothing matches, the list is empty. The types are exported too:
-`AreaCode`, `AreaCodeType`, `Location`, `Query`, `LookupOptions`, `NearestOptions` and `Nearby`.
-`import areaCodes from 'areacodes'` gives the same functions and `InvalidInputError` on one object. `import` and
-`require` load one copy of the package, so an error from either is an `instanceof InvalidInputError` from the other.
+Write `await` in front of every call. You always get a list, and the list is empty when we found nothing.
 
-The records are of the type `AreaCode`. There is one for each area code in each country, and one for each country:
+If you prefer one name, write `import areaCodes from 'areacodes'`, and then `areaCodes.lookup(...)`. An app can mix `import` and
+`require`.
 
-| Field         | Value                                                                                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `countryCode` | The country code, as text and without the plus sign: `'1'`, `'44'`                                                                                                 |
-| `areaCode`    | The area code, as text. The record of a whole country has none                                                                                                     |
-| `type`        | `'geographic'`, `'toll-free'`, `'non-geographic'` or `'country'`                                                                                                   |
-| `country`     | ISO 3166-1 alpha-2 code of the country                                                                                                                             |
-| `region`      | ISO 3166-2 code of the state or province, without the country: `'CO'`, `'BE'`                                                                                      |
-| `regionName`  | Name of the state or province                                                                                                                                      |
-| `city`        | The most populous of the places where many of its numbers are                                                                                                      |
-| `location`    | A `Location`, with `latitude` and `longitude`: the middle of the places it serves. For islands and whole countries it is the place nearest to that middle, on land |
-| `overlays`    | The other codes that serve the same area. Known for country code 1 only, and empty elsewhere                                                                       |
+In TypeScript, you can import these types for your own variables and functions:
 
-A field that a code does not have or that is not known is left out: it is never a guess. Records are frozen: the same
-objects are handed to every caller, and none can change them.
+| Type                                       | Use it for                                             |
+| ------------------------------------------ | ------------------------------------------------------ |
+| `AreaCode`                                 | One item that `lookup` or `find` gives you             |
+| `Nearby`                                   | One item that `nearest` gives you                      |
+| `LookupOptions`, `Query`, `NearestOptions` | The options you pass to `lookup`, `find` and `nearest` |
+| `Location`                                 | A latitude and longitude                               |
+| `AreaCodeType`                             | The four values of `type`, such as `'geographic'`      |
 
-An area code has no leading 0 unless the 0 is a part of it. London is `20`, not `020`: the 0 is what people inside the
-country dial in front of any area code, and it falls away after the country code, as in `+44 20 7946 0018`. In Italy the
-0 stays, as in `+39 06 1234 5678`, so Rome is `06`.
+## lookup()
 
-### lookup()
+Where is this phone number from?
+
+There are two ways to call `lookup()`. Which one you need depends on how the number is written.
 
 ```typescript
-await lookup('(303) 555-0100', { country: 'US' });
-// [{ countryCode: '1', areaCode: '303', country: 'US', region: 'CO', city: 'Denver', ... }]
+// The number starts with a plus sign: it already has its country code.
+await lookup('+44 20 7946 0018');
 
-await lookup('+49 151 23456789');
-// [{ countryCode: '49', type: 'country', country: 'DE', ... }]    a mobile number, which has no area code
-
-await lookup('303 555 0100');
-// rejects with InvalidInputError: "303 555 0100" does not say its country: start it with + and the country code, or
-// give the option country
+// The number has no plus sign: say which country it was written in.
+await lookup('020 7946 0018', { country: 'GB' });
 ```
 
-Resolves to the record of the area code of a phone number. A number that starts with a plus sign and its country code
-needs nothing else. For any other number, the option `country`, an ISO 3166-1 alpha-2 code, says in which country it is
-dialed. The number is then read as a phone there reads it, a call to another country included:
-
-| Number                | `country` | Result                                                                        |
-| --------------------- | --------- | ----------------------------------------------------------------------------- |
-| `020 7946 0018`       | `'GB'`    | London, `20`                                                                  |
-| `016977 2345`         | `'GB'`    | Brampton, `16977`                                                             |
-| `+44 1481 712345`     |           | Saint Peter Port in Guernsey, `1481`                                          |
-| `033203 12345`        | `'DE'`    | Kleinmachnow, `33203`                                                         |
-| `06 1 234 5678`       | `'HU'`    | Budapest, `1`                                                                 |
-| `8 (495) 123-45-67`   | `'RU'`    | Moscow, `495`                                                                 |
-| `+7 727 123 4567`     |           | Almaty in Kazakhstan, `727`                                                   |
-| `+54 9 11 2345 6789`  |           | Buenos Aires, `11`: in Argentina a mobile number has an area code             |
-| `011 44 20 7946 0018` | `'US'`    | London, `20`                                                                  |
-| `1-800-FLOWERS`       | `'US'`    | toll-free, `800`                                                              |
-| `+65 6123 4567`       |           | Singapore, which has no area codes                                            |
-| `+47 406 12 345`      |           | two records, Norway, and Svalbard and Jan Mayen, which share the number range |
-
-- Resolves to the record of the country when the number has no area code, or one that is not known. Most mobile numbers
-  outside country code 1 have none.
-- Resolves to more than one record when countries share the numbers.
-- Resolves to an empty list for a number with country code 1 whose area code is not in service.
-- Rejects with `InvalidInputError` when the text is not a phone number, when it has too few or too many digits for its
-  country, or when it does not say its country.
-
-Numbers are read by the same rules as in Google's [libphonenumber](https://github.com/google/libphonenumber), and a test
-compares the two. areacodes does not say whether a number is in use, or whether it is a mobile number.
-
-### get()
-
-Deprecated: use [`find({ areaCode })`](#find), which gives the same list. Version 3 removes `get()`.
+Both give you the same list, with one item in it:
 
 ```typescript
-await get('212', { countryCode: '1' });
-// [{ countryCode: '1', areaCode: '212', type: 'geographic', country: 'US', region: 'NY', regionName: 'New York',
-//    city: 'New York City', location: { latitude: 40.71427, longitude: -74.00597 }, overlays: ['332', '646', '917'] }]
-
-await get('20');
-// London, Amsterdam, Nairobi and the others with this area code
-
-await get('99999');
-// []
+[
+  {
+    countryCode: '44', // the country code
+    areaCode: '20', // the area code
+    type: 'geographic', // this area code belongs to a place
+    country: 'GB', // the United Kingdom, as a two-letter code
+    region: 'ENG', // the state, province or similar, as a code
+    regionName: 'England', // and its name
+    city: 'London',
+    location: { latitude: 51.50853, longitude: -0.12574 },
+    overlays: [], // other area codes in the same place: London has none
+  },
+];
 ```
 
-Resolves to the records of an area code, in every country that has it. The second argument is a [query](#find) that
-narrows them down.
+`country` is the two-letter code of a country, from the standard
+[ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2). For example, `US` for the United States, `GB` for the United
+Kingdom, `DE` for Germany.
 
-### find()
+**Which country do I pass?** The country of the person who typed the number. A form often has it already, in the address.
+If you do not know it, ask for the number with a plus sign and the country code.
+
+### What you get for different numbers
+
+You pass in the first two columns, and get back the next three. A dash in a column you pass means that you leave it out. A
+dash in a column you get means that the value is `undefined`.
+
+| You pass: number      | You pass: `country` | You get: `country` | You get: `areaCode` | You get: `city` | Why                                                                       |
+| --------------------- | ------------------- | ------------------ | ------------------- | --------------- | ------------------------------------------------------------------------- |
+| `+1 303 555 0100`     | -                   | `US`               | `303`               | Denver          | It has a plus sign, so the number is enough.                              |
+| `(303) 555-0100`      | `US`                | `US`               | `303`               | Denver          | The same number, as people in the United States write it.                 |
+| `020 7946 0018`       | `GB`                | `GB`               | `20`                | London          | The first `0` is not a part of the area code.                             |
+| `011 44 20 7946 0018` | `US`                | `GB`               | `20`                | London          | A call from the United States to London. There, `011` means "abroad".     |
+| `+1 416 555 0100`     | -                   | `CA`               | `416`               | Toronto         | Canada and the United States share country code 1. The area code decides. |
+| `+65 6123 4567`       | -                   | `SG`               | -                   | -               | Singapore has no area codes.                                              |
+| `+49 151 23456789`    | -                   | `DE`               | -                   | -               | A German mobile number, which has no area code.                           |
+| `1-800-FLOWERS`       | `US`                | -                  | `800`               | -               | A toll-free number belongs to no place.                                   |
+
+### Why the result is a list
+
+Nearly always the list has one item. There are two other cases:
+
+- **Two items or more:** a few countries share the same numbers. `+47 406 12 345` can be in Norway or in Svalbard, so you
+  get one item for each. They are in alphabetical order, so the first one is not a better guess than the others.
+- **No items:** the number starts with country code 1, and its area code is not in use, such as `999`.
+
+```typescript
+const [place] = await lookup(number, { country: 'US' });
+
+if (place === undefined) {
+  // there is no such area code
+} else if (place.city === undefined) {
+  // We do not know the city. Use place.country. For a toll-free number that is undefined too.
+} else {
+  // use place.city
+}
+```
+
+### When the number is wrong
+
+`lookup()` throws an [`InvalidInputError`](#invalidinputerror) when it cannot read the number:
+
+| You pass: number | You pass: `country` | What is wrong                                                    |
+| ---------------- | ------------------- | ---------------------------------------------------------------- |
+| `hello`          | `US`                | It is not a phone number.                                        |
+| `303-555`        | `US`                | It has too few digits for a number in the United States.         |
+| `303 555 0100`   | -                   | It has no plus sign, and you did not say in which country it is. |
+
+`lookup()` does not check whether a number is in use. It also does not tell you whether a number is a mobile number. If you need that, use Google's [libphonenumber](https://github.com/google/libphonenumber). Both read
+numbers in the same way.
+
+## What you get back
+
+`lookup()` and `find()` give you a list of items like the one for London above. Each item is an area code and its place, or a
+country as a whole. `nearest()` gives you the same items, each with its distance.
+
+| Field         | What it is                                                                                                                                                          | London                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `country`     | The two-letter code of the country                                                                                                                                  | `'GB'`                                        |
+| `regionName`  | The state, province or similar                                                                                                                                      | `'England'`                                   |
+| `region`      | A short code for it, such as `'CO'` for Colorado                                                                                                                    | `'ENG'`                                       |
+| `city`        | The largest city that uses this area code. Smaller towns around it often use the same one                                                                           | `'London'`                                    |
+| `location`    | The middle of the area that uses this code. It is not where the phone is                                                                                            | `{ latitude: 51.50853, longitude: -0.12574 }` |
+| `areaCode`    | The area code                                                                                                                                                       | `'20'`                                        |
+| `countryCode` | The country code, without the plus sign                                                                                                                             | `'44'`                                        |
+| `type`        | Whether the number belongs to a place. The four values are below                                                                                                    | `'geographic'`                                |
+| `overlays`    | Other area codes for the same place. When a city runs out of numbers, it gets another area code: Denver has 303, 720 and 983. We know these only for country code 1 | `[]`                                          |
+
+| `type`             | What it means                                                                                        | What you can use        |
+| ------------------ | ---------------------------------------------------------------------------------------------------- | ----------------------- |
+| `'geographic'`     | The area code belongs to a place                                                                     | Country, state and city |
+| `'country'`        | We know only the country: it has no area codes, or this number has none, such as most mobile numbers | Country                 |
+| `'toll-free'`      | The person who calls does not pay, as with 800 numbers in the United States                          | No place                |
+| `'non-geographic'` | A special number, such as a 900 number, where the caller pays extra                                  | No place                |
+
+**Every field except `countryCode`, `type` and `overlays` can be `undefined`,** so check before you use it. We leave out what we
+do not know, and never fill in a guess. About 9 of 10 area codes have a city, and 3 of 4 have a location.
+
+Codes are text and not numbers, because some start with a zero that counts: Rome is `'06'`. You cannot change the items,
+because every caller gets the same ones. Copy an item if you want to change it: `{ ...place }`.
+
+## find()
+
+Which area codes belong to this city, state or country? And which places have this area code?
 
 ```typescript
 await find({ country: 'US', region: 'CO' });
-// the records of 303, 719, 720, 748, 970 and 983
+// Colorado: 303, 719, 720, 748, 970 and 983
 
 await find({ city: 'toronto' });
-// the records of 416, 437, 647 and 942
+// 416, 437, 647 and 942
 
 await find({ areaCode: '20' });
-// London, Amsterdam, Nairobi and the others with this area code
+// London in the United Kingdom, Amsterdam in the Netherlands, Nairobi in Kenya, and others
 
-await find({ countryCode: '44', type: 'country' });
-// the records of Great Britain, Guernsey, the Isle of Man and Jersey
+await find({ areaCode: '20', country: 'GB' });
+// London only
+
+await find({});
+// everything: all area codes and all countries
 ```
 
-Resolves to the records that match every field of the query, sorted by country code and then by area code. A field left
-out matches everything, so `find({})` gives every record.
+Give one field or several. With several, you get only the area codes for which all of them are true. The items in the list are
+described under [What you get back](#what-you-get-back).
 
-| Field         | Matches                                                                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `type`        | `'geographic'`, `'toll-free'`, `'non-geographic'` or `'country'`                                                                                                               |
-| `areaCode`    | Area code, without the 0 that people dial in front of it: `'20'` for London                                                                                                    |
-| `countryCode` | Country code, such as `'1'` or `'44'`                                                                                                                                          |
-| `country`     | ISO 3166-1 alpha-2 code, such as `'US'` or `'GB'`. `'PR'` gives the area codes of Puerto Rico, and `'US'` gives them too; the same holds for Guam and the other US territories |
-| `region`      | ISO 3166-2 code without the country, such as `'CO'`. Give `country` too: other countries use the same codes                                                                    |
-| `city`        | The main city of the code, without regard to upper or lower case                                                                                                               |
+| Field         | What to give                                                                                                                                      | Example       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `areaCode`    | The area code, without the `0` that people write in front of it. Many countries can have the same one                                             | `'20'`        |
+| `country`     | The two-letter code of the country. Puerto Rico, Guam and the other US territories have their own, such as `'PR'`, and are also found with `'US'` | `'US'`        |
+| `region`      | The code of the state or province. Give `country` too, because other countries use the same codes                                                 | `'CO'`        |
+| `city`        | The name of the city, in upper or lower case. It works for the largest city of an area code only, so a small town may give an empty list          | `'toronto'`   |
+| `countryCode` | The country code. Countries can share one: `'1'` gives the United States, Canada and many countries of the Caribbean                              | `'1'`         |
+| `type`        | One of the four [values of `type`](#what-you-get-back)                                                                                            | `'toll-free'` |
 
-### nearest()
+## nearest()
+
+Which area codes are used around here? Give a latitude and a longitude, and you get the closest area codes first.
 
 ```typescript
-const near = await nearest(
+// A point in Toronto
+await nearest(
   { latitude: 43.6532, longitude: -79.3832 },
   { country: 'CA', limit: 2 },
 );
-// [{ areaCode: { areaCode: '416', ... }, distanceKm: 0.1 },
-//  { areaCode: { areaCode: '437', ... }, distanceKm: 0.1 }]
+// [{ areaCode: { areaCode: '416', city: 'Toronto', ... }, distanceKm: 0.1 },
+//  { areaCode: { areaCode: '437', city: 'Toronto', ... }, distanceKm: 0.1 }]
 ```
 
-Resolves to the area codes nearest to a point first, each with its distance in kilometers along the surface of the
-earth. The point is a `Location`, in decimal degrees. The options take the fields of a query, and `limit`, the most
-records to return. Codes without a location, such as toll-free codes, are left out. The record of a whole country is
-in the list only when none of its area codes has a location.
+- `distanceKm` is the distance in kilometers from your point to the middle of the area with that code.
+- `limit` is how many area codes you want. Without it, you get every area code in the world, sorted by distance, which is much
+  slower.
+- You can narrow the search with the fields of [`find`](#find). Here, `country: 'CA'` leaves out the United States.
+- 1 in 4 area codes has no known location, so `nearest()` cannot find it.
+- For a country without area codes, such as Singapore, you get the country itself.
+- You get an [`InvalidInputError`](#invalidinputerror) when the latitude is not between -90 and 90, when the longitude is not
+  between -180 and 180, or when `limit` is less than 1 or not a whole number.
 
-Give a `limit` where you can. With one, `nearest()` looks only at the places near the latitude of the point and answers in
-tens of microseconds. Without one, it sorts every place of the world.
+## InvalidInputError
 
-Rejects with `InvalidInputError` when the point is not on the earth, or when `limit` is not a whole number of 1 or
-more.
-
-### all()
-
-Deprecated: use [`find({})`](#find), which gives the same list. Version 3 removes `all()`.
-
-```typescript
-const everything = await all();
-// [{ countryCode: '1', type: 'country', country: 'AG', ... }, ..., { countryCode: '1', areaCode: '201', ... }, ...]
-```
-
-Resolves to every record, sorted by country code and then by area code.
-
-### InvalidInputError
+You get this error when a phone number, a country, a point or a `limit` is wrong. Catch it when the value comes from a user,
+and ask them to correct it. `message` is written for you and your logs, not for your users.
 
 ```typescript
 try {
-  await nearest({ latitude: 91, longitude: 0 });
+  await lookup('303-555', { country: 'US' });
 } catch (error) {
   if (error instanceof InvalidInputError) {
-    console.log(error.message); // Not a point on the earth: latitude 91, longitude 0
+    console.log(error.message); // Not a phone number: "303-555"
   }
 }
 ```
 
-The error every function rejects with when its input cannot be what the function asks for: a phone number, a country, a
-point or a limit. Its `name` is `'InvalidInputError'`, and its message says what was wrong.
+## Where the data comes from
 
-## Data
+You need this section only to check our sources, or to list the licenses of the software you ship.
 
-The dataset is built from public sources.
+| What                                                        | For which countries        | Source                                                                                                                                            | License                                                   |
+| ----------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Area codes, and the towns that use each one                 | The US and its territories | [NANPA](https://www.nanpa.com), which assigns the area codes of country code 1                                                                    | Public reports                                            |
+| Towns that use each area code                               | Canada                     | [Canadian Numbering Administrator](https://www.cnac.ca)                                                                                           | Public reports                                            |
+| Area codes                                                  | Canada and the Caribbean   | [NANPA](https://www.nanpa.com)                                                                                                                    | Public reports                                            |
+| Area codes, their towns, and how people write phone numbers | All other countries        | [libphonenumber](https://github.com/google/libphonenumber) by Google, Copyright The Libphonenumber Authors. We changed the data into our own form | [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) |
+| Codes of states and provinces                               | All other countries        | [Wikidata](https://www.wikidata.org)                                                                                                              | CC0                                                       |
+| Names, coordinates and populations of towns                 | All countries              | [GeoNames](https://www.geonames.org)                                                                                                              | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 
-For country code 1, the United States, Canada and the Caribbean countries that share it:
+Every week we download the sources again. When something changed, we publish a new version of areacodes.
+Run `npm update areacodes` to install it. A person checks the change first when an area code disappears, or when
+more than 10% of the data is different.
 
-- The area codes, their type, country, state or province, and overlays: the NPA report of the North American
-  Numbering Plan Administrator (https://www.nanpa.com).
-- The places each code serves: the rate centers of the NANPA rate center report for the United States and its
-  territories, and the exchange areas of the central office code report of the Canadian Numbering Administrator
-  (https://www.cnac.ca) for Canada.
+Three things are missing from the data:
 
-For every other country:
+- **Coordinates for 1 in 4 area codes.** Many countries have several towns with the same name. When we cannot tell which one is
+  meant, you get the name of the town without coordinates.
+- **Area codes that are planned but not in use yet** in the United States, Canada and the Caribbean.
+- **States and provinces of the Caribbean countries.** You get the country and the city.
 
-- The area codes, the names of their places, and how numbers are written and dialed: libphonenumber
-  (https://github.com/google/libphonenumber), Copyright The Libphonenumber Authors, licensed under the Apache License
-  2.0 (https://www.apache.org/licenses/LICENSE-2.0). areacodes changes them into its own records.
-- The codes of the states and provinces: ISO 3166-2, from Wikidata (https://www.wikidata.org), CC0.
+## Upgrade from version 0
 
-For all of them, the names, locations and populations of the places: GeoNames (https://www.geonames.org), licensed under
-CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
-
-What to expect of it:
-
-- The places of a code are those that GeoNames knows by name. Where several places of a country share a name and it is
-  not clear which one is meant, the record has the name and no location. About 3 of 4 area codes have a location.
-- In country code 1, codes not in service are left out. The codes of its Caribbean countries have no state or province.
-- A country with no area codes, such as France or Singapore, has only the record of the country.
-
-A GitHub workflow builds the data again every week. A change that removes no area code and changes at most 10% of the
-records is released as a new revision once every check passes. Any other change is reviewed first.
-[CONTRIBUTING.md](https://github.com/BlueRival/areacodes/blob/main/CONTRIBUTING.md#data-update) says how the update
-works.
-
-## Version 2
-
-Version 2 covers every country. Version 1 covered country code 1 only.
-
-### Look up a phone number
-
-```javascript
-// Version 1
-const record = await lookup('303-555-1234'); // the record, or undefined
-
-// Version 2
-const [record] = await lookup('303-555-1234', { country: 'US' }); // the list has no record, one or more
-```
-
-`lookup()` resolves to a list. A number without a plus sign needs the option `country`. A number of another country, an
-extension or letters no longer reject.
-
-### Get an area code
-
-```javascript
-// Version 1
-const record = await get('303');
-
-// Version 2
-const [record] = await get('303', { countryCode: '1' });
-```
-
-`get()` resolves to a list, because countries have the same area codes.
-
-### Find and sort area codes
-
-```javascript
-// Version 1
-await find({ region: 'CO' });
-await nearest(point, { limit: 3 });
-await all();
-
-// Version 2
-await find({ countryCode: '1', region: 'CO' });
-await nearest(point, { countryCode: '1', limit: 3 });
-await find({ countryCode: '1' });
-```
-
-These functions cover the whole world. Give `countryCode: '1'` to stay in the area of version 1.
-
-### Record fields
-
-```javascript
-// Version 1
-{ areaCode: '303', type: 'geographic', country: 'US', ... }
-
-// Version 2
-{ countryCode: '1', areaCode: '303', type: 'geographic', country: 'US', ... }
-{ countryCode: '1', type: 'country', country: 'US', ... }
-```
-
-Each record has the new field `countryCode`. Each country has a record of the new type `'country'`, which has no
-`areaCode`.
-
-## Version 1
-
-Version 1 has no callbacks and no class, and its records name the country.
-
-### Look up a phone number
+Version 0 had a class and callbacks. Version 2 has functions, and you write `await` in front of them.
 
 ```javascript
 // Version 0
 const AreaCodes = require('areacodes');
-new AreaCodes().get('303-555-1234', (error, record) => {});
+const areaCodes = new AreaCodes();
+areaCodes.get('303-555-1234', (error, place) => {});
+areaCodes.getAll((error, places) => {});
 
-// Version 1
-const { lookup } = require('areacodes');
-const record = await lookup('303-555-1234');
+// Version 2
+const { lookup, find } = require('areacodes');
+const [place] = await lookup('303-555-1234', { country: 'US' });
+const places = await find({ countryCode: '1' });
 ```
 
-The package no longer exports a class. `lookup()` takes the phone number that `get()` took, and returns a promise.
+| In version 0                                             | In version 2                                                   |
+| -------------------------------------------------------- | -------------------------------------------------------------- |
+| `place.state` is `'Colorado'`                            | `place.regionName` is `'Colorado'`                             |
+| `place.stateCode` is `'CO'`                              | `place.region` is `'CO'`                                       |
+| `place.type` is `'local'`                                | `place.type` is `'geographic'`                                 |
+| `getAll()` gives an object with a key for each area code | `find()` gives a list, and each item has its own `areaCode`    |
+| The error `'phone number not valid'`                     | `lookup()` throws an [`InvalidInputError`](#invalidinputerror) |
+| The error `'not found'`                                  | No error: the list is empty, so `place` is `undefined`         |
 
-### Get every area code
+## Which versions get fixes
 
-```javascript
-// Version 0
-new AreaCodes().getAll((error, records) => {}); // { '201': { ... }, '202': { ... }, ... }
-
-// Version 1
-const records = await all(); // [{ areaCode: '201', ... }, { areaCode: '202', ... }, ...]
-```
-
-`getAll()` became `all()`. It resolves to an array sorted by code, and each record holds its own code.
-
-### Errors
-
-```javascript
-// Version 0
-new AreaCodes().get('nope', error => {}); // error.message: 'phone number not valid'
-new AreaCodes().get('999-555-1234', error => {}); // error.message: 'not found'
-
-// Version 1
-await lookup('nope'); // rejects with InvalidInputError
-await lookup('999-555-1234'); // undefined
-```
-
-A number that is not valid rejects with `InvalidInputError`. A valid number whose area code is not in the dataset is
-not an error: it resolves to `undefined`.
-
-### Record fields
-
-```javascript
-// Version 0
-{ type: 'local', state: 'Colorado', stateCode: 'CO' }
-
-// Version 1
-{ type: 'geographic', regionName: 'Colorado', region: 'CO', country: 'US' }
-```
-
-The type `'local'` is now `'geographic'`. `state` and `stateCode` are now `regionName` and `region`, which hold a
-state or a province, and the new field `country` names the country.
-
-## Versions and Support
-
-| Version | Branch | What it gets                |
-| ------- | ------ | --------------------------- |
-| 2       | `main` | New features and all fixes. |
-
-Versions 0 and 1 get no fixes and no new data.
+Only version 2 gets fixes and new area codes. If you use an older version, upgrade.
 
 ## Contribute
 
-[CONTRIBUTING.md](https://github.com/BlueRival/areacodes/blob/main/CONTRIBUTING.md) says how to build and test
-areacodes, how to open a pull request, who may merge it, and how a change is released.
+[CONTRIBUTING.md](https://github.com/BlueRival/areacodes/blob/main/CONTRIBUTING.md) shows how to run the tests and send us a
+change. Found a wrong city or area code? [Open an issue](https://github.com/BlueRival/areacodes/issues/new) with the phone
+number and what you expected. Use a made-up number that ends in `0100`, not a real person's.
 
 ## Security
 
-See [SECURITY.md](https://github.com/BlueRival/areacodes/blob/main/SECURITY.md) to report a vulnerability.
+Found a security problem? Please do not open an issue, because everyone can read it.
+[SECURITY.md](https://github.com/BlueRival/areacodes/blob/main/SECURITY.md) shows how to tell us in private.
 
 ## License
 
-MIT. See [LICENSE](https://github.com/BlueRival/areacodes/blob/main/LICENSE). The data has the licenses that
-[Data](#data) names. The license of libphonenumber is in the package, in `licenses/libphonenumber.txt`.
+Our code is [MIT](https://github.com/BlueRival/areacodes/blob/main/LICENSE). The data has the licenses listed under
+[Where the data comes from](#where-the-data-comes-from). The license of libphonenumber is in the package, in
+`licenses/libphonenumber.txt`.

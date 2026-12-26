@@ -1,7 +1,7 @@
 {
   "name": "areacodes",
-  "version": "2.1.1",
-  "description": "The country codes and area codes of the world, in memory: look up the country, state, city and location of a phone number, or find the area codes of a place or near a point. No dependencies.",
+  "version": "2.2.0",
+  "description": "Find out which country, state and city a phone number is from, or which area codes a place has. Works offline, for every country. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [
     {

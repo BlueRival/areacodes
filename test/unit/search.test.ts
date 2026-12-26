@@ -3,13 +3,7 @@
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { InvalidInputError } from '../../src/errors';
-import {
-  buildIndex,
-  find,
-  findCode,
-  nearest,
-  ofNumber,
-} from '../../src/search';
+import { buildIndex, find, nearest, ofNumber } from '../../src/search';
 import type { RouteRow } from '../../src/phone';
 import { RECORDS as WORLD } from '../../src/records';
 import type { AreaCode } from '../../src/types';
@@ -130,22 +124,22 @@ describe('buildIndex', () => {
   });
 
   it('finds the records of an area code, in every country that has it', () => {
-    expect(findCode(index, '416', {})).toMatchObject([{ city: 'Toronto' }]);
-    expect(findCode(index, '999', {})).toEqual([]);
+    expect(find(index, { areaCode: '416' })).toMatchObject([
+      { city: 'Toronto' },
+    ]);
+    expect(find(index, { areaCode: '999' })).toEqual([]);
     const { records } = shared;
     const both = buildIndex(records, []);
-    expect(findCode(both, '6', {}).map(record => record.country)).toEqual([
-      'IT',
-      'VA',
-      'JP',
-    ]);
-    expect(findCode(both, '6', { country: 'JP' })).toMatchObject([
+    expect(find(both, { areaCode: '6' }).map(record => record.country)).toEqual(
+      ['IT', 'VA', 'JP'],
+    );
+    expect(find(both, { areaCode: '6', country: 'JP' })).toMatchObject([
       { countryCode: '81' },
     ]);
   });
 
   it('freezes every record, its location and its overlays', () => {
-    const [record] = findCode(index, '720', {});
+    const [record] = find(index, { areaCode: '720' });
     expect(Object.isFrozen(record)).toBe(true);
     expect(Object.isFrozen(record?.location)).toBe(true);
     expect(Object.isFrozen(record?.overlays)).toBe(true);

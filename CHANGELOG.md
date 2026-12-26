@@ -1,5 +1,10 @@
 # Change log
 
+## 2.2.0 - 2026-12-26
+
+- Removed: `get()` and `all()`. Use `find({ areaCode: '20' })` and `find({})`, which give the same lists.
+- Changed: the README, the text that code editors show, and the error messages explain things in plain words, with examples.
+
 ## 2.1.1 - 2026-12-26
 
 - Fixed: `find()` and `nearest()` give the area codes of Puerto Rico, Guam, American Samoa, the Northern Mariana Islands and the U.S. Virgin Islands for their own `country`.

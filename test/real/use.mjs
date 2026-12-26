@@ -25,7 +25,7 @@ assert.equal(
   createRequire(import.meta.url)('areacodes').InvalidInputError,
 );
 // The names the README lists, and a default with the same functions as require gets.
-const NAMES = ['InvalidInputError', 'all', 'find', 'get', 'lookup', 'nearest'];
+const NAMES = ['InvalidInputError', 'find', 'lookup', 'nearest'];
 assert.deepEqual(
   new Set(Object.keys(areaCodes)),
   new Set([...NAMES, 'default']),

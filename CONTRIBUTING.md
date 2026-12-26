@@ -8,6 +8,17 @@ it privately.
 
 Everyone who takes part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
+## In short
+
+1. Fork the repository, and make a branch from `main`.
+2. Run `npm ci`. You need the version of Node.js that `.nvmrc` names.
+3. Write a test that fails, then change the code until it passes.
+4. Run `npm run lint`, `npm run typecheck` and `npm test`. All three have to pass.
+5. Open a pull request against `main`. Its template asks what users will notice and how large the change is.
+
+An owner reviews it. After the merge, your change is on npm within minutes. The rest of this file has the details, for
+when you need them.
+
 ## Build and test
 
 Fork the repository on GitHub, make a branch from `main`, and open a pull request against

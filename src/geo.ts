@@ -16,7 +16,7 @@ function within(value: number, limit: number): boolean {
 export function checkLocation(point: Location): void {
   if (!within(point.latitude, 90) || !within(point.longitude, 180)) {
     throw new InvalidInputError(
-      `Not a point on the earth: latitude ${String(point.latitude)}, longitude ${String(point.longitude)}`,
+      `Not a point on the earth: latitude ${String(point.latitude)}, longitude ${String(point.longitude)}. Latitude goes from -90 to 90, and longitude from -180 to 180`,
     );
   }
 }

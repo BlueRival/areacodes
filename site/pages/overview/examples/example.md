@@ -1,6 +1,6 @@
 ## Example
 
-We look up a phone number and get London, the main city for its area code. The person who has the number may live somewhere else. Some countries share a range of phone numbers, so `lookup` returns a list. We take the first match.
+This phone number is from London. The number has no `+` and country code, so we pass the country of the person who wrote it. You get a list, because a few countries share phone numbers. Here it has one item. The person may live somewhere else now.
 
 ```javascript Example of areacodes
 import { lookup } from 'areacodes';
