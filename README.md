@@ -64,9 +64,13 @@ const near = await nearest(
 
 ## Usage
 
+**TypeScript, and JavaScript in ES modules:**
+
 ```typescript
 import { all, get, lookup, find, nearest, InvalidInputError } from 'areacodes';
 ```
+
+**JavaScript in CommonJS:**
 
 ```javascript
 const {
@@ -78,6 +82,9 @@ const {
   InvalidInputError,
 } = require('areacodes');
 ```
+
+The examples below use no type annotations, so they are the same in TypeScript and JavaScript. In CommonJS, put `await`
+inside an `async` function.
 
 Every function returns a promise of a list. When nothing matches, the list is empty. The types are exported too:
 `AreaCode`, `AreaCodeType`, `Location`, `Query`, `LookupOptions`, `NearestOptions` and `Nearby`.
