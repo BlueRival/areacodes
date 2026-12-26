@@ -44,7 +44,13 @@ export interface Index {
 }
 
 // The fields a query matches exactly. The city is matched without regard to case.
-const EXACT_FIELDS = ['type', 'countryCode', 'country', 'region'] as const;
+const EXACT_FIELDS = [
+  'areaCode',
+  'type',
+  'countryCode',
+  'country',
+  'region',
+] as const;
 
 // The area codes of +1 are all known, so a number with another one has no record. Elsewhere it
 // still has a country.
@@ -67,10 +73,8 @@ function frozen(record: AreaCode): AreaCode {
   });
 }
 
-const areaCodeKey = (areaCode: string): string => `areaCode:${areaCode}`;
-
 // The keys under which a record is found, or that a query asks for: 'type:toll-free',
-// 'country:US', 'city:denver'. A record has every field a query can ask for.
+// 'country:US', 'city:denver'. A query asks for fields of a record.
 function keysOf(fields: Query): readonly string[] {
   const keys = EXACT_FIELDS.flatMap(field => {
     const value = fields[field];
@@ -185,11 +189,7 @@ export function buildIndex(
   const all = Object.freeze(records.map(frozen).toSorted(byCode));
   return {
     all,
-    byKey: groupBy(all, record =>
-      record.areaCode === undefined
-        ? keysOf(record)
-        : [areaCodeKey(record.areaCode), ...keysOf(record)],
-    ),
+    byKey: groupBy(all, keysOf),
     byPrefix: prefixesByCode(all, routes),
     byLatitude: placed(all),
   };
@@ -220,7 +220,7 @@ export const findCode = (
   index: Index,
   areaCode: string,
   query: Query,
-): Records => withKeys(index, [areaCodeKey(areaCode), ...keysOf(query)]);
+): Records => withKeys(index, [`areaCode:${areaCode}`, ...keysOf(query)]);
 
 /** The records a phone number belongs to: of its area code, or else of its country. */
 export function ofNumber(index: Index, number: PhoneNumber): Records {

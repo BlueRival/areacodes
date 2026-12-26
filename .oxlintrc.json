@@ -62,7 +62,14 @@
         "typescript/consistent-type-exports": "error",
         "typescript/no-base-to-string": ["error", { "checkUnknown": true }],
         "typescript/no-confusing-void-expression": "error",
-        "typescript/no-deprecated": "error",
+        // Our own deprecated functions still work, so their tests and the module that hands them
+        // on use them. Version 3 removes both functions and this list.
+        "typescript/no-deprecated": [
+          "error",
+          {
+            "allow": [{ "from": "file", "name": ["all", "get"] }]
+          }
+        ],
         // `void` in front of a promise says that nothing waits for it. Its failure then
         // reaches the handler for uncaught exceptions.
         "typescript/no-floating-promises": [

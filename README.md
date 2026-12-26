@@ -197,20 +197,13 @@ Every function returns a promise of a list. When nothing matches, the list is em
 **TypeScript, and JavaScript in ES modules:**
 
 ```typescript
-import { all, get, lookup, find, nearest, InvalidInputError } from 'areacodes';
+import { lookup, find, nearest, InvalidInputError } from 'areacodes';
 ```
 
 **JavaScript in CommonJS:**
 
 ```javascript
-const {
-  all,
-  get,
-  lookup,
-  find,
-  nearest,
-  InvalidInputError,
-} = require('areacodes');
+const { lookup, find, nearest, InvalidInputError } = require('areacodes');
 ```
 
 The other examples use no type annotations, so they are the same in TypeScript and JavaScript. In CommonJS, put `await`
