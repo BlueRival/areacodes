@@ -1,6 +1,6 @@
 {
   "name": "areacodes",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Find out which country, state and city a phone number is from, or which area codes a place has. Works offline, for every country. No dependencies.",
   "author": "Anthony Hildoer <anthony@bluerival.com>",
   "contributors": [

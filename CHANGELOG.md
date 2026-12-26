@@ -1,5 +1,11 @@
 # Change log
 
+## 2.1.1 - 2026-12-26
+
+- Fixed: `find()` and `nearest()` give the area codes of Puerto Rico, Guam, American Samoa, the Northern Mariana Islands and the U.S. Virgin Islands for their own `country`.
+- Fixed: `nearest()` no longer lists one of these territories as a whole next to its area codes.
+- Fixed: the city of the area codes 787 and 939 is San Juan.
+
 ## 2.1.0 - 2026-12-26
 
 - Added: `find()` and `nearest()` search by `areaCode`.
