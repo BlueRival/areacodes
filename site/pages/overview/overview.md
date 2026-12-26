@@ -2,22 +2,24 @@
 
 ### Works offline
 
-The area codes are inside the package, so your app never sends a phone number anywhere.
+The package includes the area codes, so your app can look up a phone number without sending it anywhere.
 
 ### Reads numbers as people write them
 
-People write phone numbers with spaces, dots, dashes, brackets, a 0 or a + in front, and areacodes can read all of them. When the text isn't a phone number, it tells you so.
+You can leave spaces, dots, dashes, brackets and a leading `0` in a phone number. Unless it starts with `+` and the country code, use `country` to say where you're dialing from. If the text isn't a phone number, `lookup` rejects with `InvalidInputError`.
 
-### Knows every country
+### Covers every country
 
-It knows 17576 area codes in 177 countries and territories. The other 68 countries have none, so for a number there it tells you the country.
+The package covers 17576 area codes in 182 countries and territories. In the other 63 countries, phone numbers have no area code, so you get the country.
 
 ### Finds the area codes near a place
 
-You give it a latitude and a longitude, and it lists the nearest area codes first, with the distance to each one in kilometers.
+Give `nearest` a latitude and longitude. You get the closest area codes first, with the distance to each one in kilometers. The search skips codes without a known location.
 
-### Stays up to date
+### Weekly checks for changes
 
-Every week, a job reads the latest numbering data of North America and of Google's libphonenumber. When an area code changes, a new version comes out, and every large change is reviewed first.
+Every week we rebuild the data from North American numbering reports and Google's libphonenumber. We release changes once the checks pass. Before release, we review any update that removes an area code or changes more than 10% of the records.
 
-![A map of North America, the part of the world that has the country code +1. There's one dot for each of the 454 area codes that have a place, from Alaska to Trinidad and Tobago. The faint lines are the coasts and the borders of the countries, states and provinces. Alaska, Hawaii, Guam and the Northern Mariana Islands, and American Samoa stand at the left, each at its own scale. Some of them share a place.](map.svg 'wide')
+![Each dot marks one of the 454 area codes with a known location in the North American Numbering Plan (+1), from Alaska to Trinidad and Tobago. Some area codes share a location, so their dots overlap.](map.svg 'wide')
+
+The faint lines mark coasts and national, state and provincial borders. The maps on the left show Alaska, Hawaii, Guam and the Northern Mariana Islands, and American Samoa, each at its own scale.

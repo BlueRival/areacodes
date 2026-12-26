@@ -1,5 +1,6 @@
 // The index over the records, built once, and the searches that read it.
 
+import { countriesOf } from './countries';
 import { InvalidInputError } from './errors';
 import {
   chordSquared,
@@ -85,13 +86,21 @@ function keysOf(fields: Query): readonly string[] {
     : [...keys, `city:${fields.city.toLowerCase()}`];
 }
 
+// A record with two countries is found under each.
+const keysOfRecord = (record: AreaCode): readonly string[] => [
+  ...new Set([
+    ...keysOf(record),
+    ...countriesOf(record).map(country => `country:${country}`),
+  ]),
+];
+
 function groupBy(
   records: Records,
-  keysOfRecord: (record: AreaCode) => readonly string[],
+  keysFor: (record: AreaCode) => readonly string[],
 ): ReadonlyMap<string, AreaCode[]> {
   const groups = new Map<string, AreaCode[]>();
   for (const record of records) {
-    for (const key of keysOfRecord(record)) {
+    for (const key of keysFor(record)) {
       const known = groups.get(key);
       if (known === undefined) {
         groups.set(key, [record]);
@@ -157,9 +166,9 @@ function prefixesByCode(
 // A country is a place of its own only when none of its area codes has a location.
 function placed(all: Records): readonly Placed[] {
   const countries = new Set<string | undefined>(
-    all.flatMap(({ type, country, location }) =>
-      type === 'geographic' && country !== undefined && location !== undefined
-        ? [country]
+    all.flatMap(record =>
+      record.type === 'geographic' && record.location !== undefined
+        ? countriesOf(record)
         : [],
     ),
   );

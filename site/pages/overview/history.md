@@ -1,3 +1,16 @@
+## 2.1.0 - 2026-12-26
+
+- Added: `find()` and `nearest()` search by `areaCode`.
+- Deprecated: `get(code)` is `find({ areaCode: code })`, and `all()` is `find({})`. Both still work, and version 3 removes them.
+
+## 2.0.4 - 2026-12-26
+
+- Internal: the pre-commit hook runs the tests.
+
+## 2.0.3 - 2026-12-26
+
+- Internal: the text of the web page is clearer.
+
 ## 2.0.2 - 2026-12-26
 
 - Changed: the README says which code sample is TypeScript and which is JavaScript.

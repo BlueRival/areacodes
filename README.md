@@ -140,6 +140,8 @@ await lookup('020 7946 0018', { country: 'GB' });
 
 Both give the same result: a list with one [record](#the-record), which is an entry of our data.
 
+Deprecated: use [`find({ areaCode })`](#find), which gives the same list. Version 3 removes `get()`.
+
 ```typescript
 [
   {
