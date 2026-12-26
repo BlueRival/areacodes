@@ -1,3 +1,7 @@
+## 2.0.3 - 2026-12-26
+
+- Internal: the text of the web page is clearer.
+
 ## 2.0.2 - 2026-12-26
 
 - Changed: the README says which code sample is TypeScript and which is JavaScript.

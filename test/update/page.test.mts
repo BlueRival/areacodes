@@ -188,7 +188,7 @@ describe('the outline of the land', () => {
 
 // The text of the page around its four counts.
 function page(numbers: readonly number[]): string {
-  return `It knows ${String(numbers[0])} area codes in ${String(numbers[1])} countries. The other ${String(numbers[2])} countries have none.\n![One dot for each of the ${String(numbers[3])} area codes.](map.svg)\n`;
+  return `The package covers ${String(numbers[0])} area codes in ${String(numbers[1])} countries. In the other ${String(numbers[2])} countries, phone numbers have no area code.\n![Each dot marks one of the ${String(numbers[3])} area codes.](map.svg)\n`;
 }
 
 describe('renderPoints', () => {
