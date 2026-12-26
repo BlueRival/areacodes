@@ -133,7 +133,7 @@ const [place] = await lookup(number, { country: 'US' });
 if (place === undefined) {
   // no such area code
 } else if (place.city === undefined) {
-  // only the country is known, or the number is toll-free
+  // no city is known: use place.country, which only a number without a place, such as toll-free, lacks
 } else {
   // place.city, place.regionName and place.country
 }
