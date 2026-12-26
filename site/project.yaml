@@ -4,8 +4,8 @@ type: npm-package
 released: true
 categories: [data, location]
 mascot: bison
-tag_line: areacodes tells you the country, state, city and location of a phone number of any country, and finds the area codes near a place.
-summary: areacodes tells you the country of a phone number and, where possible, its state, city and location. It also finds the area codes near a place. We wrote it for apps that need a rough idea of where a number is from, without sending it anywhere.
+tag_line: Look up phone numbers worldwide or find area codes near a place. A lookup gives you the country and, when available, the state or province, city and coordinates.
+summary: We wrote areacodes so your app can look up a phone number without sending it anywhere. You get the country and, when available, the state or province, main city and coordinates for the area code. You can also find nearby area codes.
 repository: https://github.com/BlueRival/areacodes
 first_released: 2014
 requirements:
