@@ -66,6 +66,46 @@ describe('all and get', () => {
   });
 });
 
+// The United States and these territories each have an ISO 3166-1 code.
+describe('a territory of the United States', () => {
+  it.each([
+    ['AS', ['684']],
+    ['GU', ['671']],
+    ['MP', ['670']],
+    ['PR', ['787', '939']],
+    ['VI', ['340']],
+  ])(
+    '%s has its area codes, by its own code and by that of the United States',
+    async (territory, expected) => {
+      const codes = await find({ country: territory, type: 'geographic' });
+      expect(codes.map(record => record.areaCode)).toEqual(expected);
+      expect(await find({ country: 'US', region: territory })).toEqual(codes);
+    },
+  );
+
+  it('has its largest city, which the source lists by district', async () => {
+    const [record] = await find({ areaCode: '787', country: 'PR' });
+    expect(record?.city).toBe('San Juan');
+  });
+
+  it('is not in nearest as a whole, because its area codes are', async () => {
+    const near = await nearest(
+      { latitude: 18.4, longitude: -66.1 },
+      { limit: 3 },
+    );
+    expect(near.map(item => item.areaCode.areaCode)).toEqual([
+      '787',
+      '939',
+      '340',
+    ]);
+  });
+
+  it('leaves California out of Canada, which has the same letters', async () => {
+    const canada = await find({ country: 'CA' });
+    expect(canada.every(record => record.country === 'CA')).toBe(true);
+  });
+});
+
 describe('lookup', () => {
   it.each([
     ['(303) 555-0100', 'US', ['+1 303 US Denver']],

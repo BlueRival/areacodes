@@ -10,7 +10,7 @@ You can leave spaces, dots, dashes, brackets and a leading `0` in a phone number
 
 ### Covers every country
 
-The package covers 17576 area codes in 177 countries and territories. In the other 68 countries, phone numbers have no area code, so you get the country.
+The package covers 17576 area codes in 182 countries and territories. In the other 63 countries, phone numbers have no area code, so you get the country.
 
 ### Finds the area codes near a place
 

@@ -185,14 +185,14 @@ await find({ countryCode: '44', type: 'country' });
 Resolves to the records that match every field of the query, sorted by country code and then by area code. A field left
 out matches everything, so `find({})` gives every record.
 
-| Field         | Matches                                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| `type`        | `'geographic'`, `'toll-free'`, `'non-geographic'` or `'country'`                                            |
-| `areaCode`    | Area code, without the 0 that people dial in front of it: `'20'` for London                                 |
-| `countryCode` | Country code, such as `'1'` or `'44'`                                                                       |
-| `country`     | ISO 3166-1 alpha-2 code, such as `'US'` or `'GB'`                                                           |
-| `region`      | ISO 3166-2 code without the country, such as `'CO'`. Give `country` too: other countries use the same codes |
-| `city`        | The main city of the code, without regard to upper or lower case                                            |
+| Field         | Matches                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`        | `'geographic'`, `'toll-free'`, `'non-geographic'` or `'country'`                                                                                                               |
+| `areaCode`    | Area code, without the 0 that people dial in front of it: `'20'` for London                                                                                                    |
+| `countryCode` | Country code, such as `'1'` or `'44'`                                                                                                                                          |
+| `country`     | ISO 3166-1 alpha-2 code, such as `'US'` or `'GB'`. `'PR'` gives the area codes of Puerto Rico, and `'US'` gives them too; the same holds for Guam and the other US territories |
+| `region`      | ISO 3166-2 code without the country, such as `'CO'`. Give `country` too: other countries use the same codes                                                                    |
+| `city`        | The main city of the code, without regard to upper or lower case                                                                                                               |
 
 ### nearest()
 
