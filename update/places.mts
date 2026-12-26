@@ -143,6 +143,12 @@ export const LOCATION_REGIONS: ReadonlyMap<string, readonly string[]> = new Map(
  */
 export const AREA_NAMES: ReadonlyMap<string, readonly string[]> = new Map([
   ['MN|TWIN CITIES', ['Minneapolis', 'Saint Paul']],
+  // Districts of San Juan, and the two halves of Bayamon.
+  ['PR|SANTURCE', ['San Juan']],
+  ['PR|SANTURCE ESTE', ['San Juan']],
+  ['PR|RIO PIEDRAS', ['San Juan']],
+  ['PR|BAYAMON NORTE', ['Bayamon']],
+  ['PR|BAYAMON SUR', ['Bayamon']],
 ]);
 
 /**

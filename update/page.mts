@@ -3,6 +3,7 @@
 // `npm run page` write both files; test/update/page.test.mts fails when they differ from
 // src/data.ts and src/world.ts.
 
+import { countriesOf } from '../src/countries.ts';
 import type { AreaCode, Location } from '../src/types.ts';
 import { OUTLINE } from './outline.mts';
 import { isInside, partOf, project, VIEWS } from './projection.mts';
@@ -143,8 +144,8 @@ export function renderPoints(
   records: readonly AreaCode[],
 ): string {
   const areas = records.filter(({ areaCode }) => areaCode !== undefined);
-  const countries = new Set(records.flatMap(({ country }) => country ?? []));
-  const divided = new Set(areas.flatMap(({ country }) => country ?? []));
+  const countries = new Set(records.flatMap(countriesOf));
+  const divided = new Set(areas.flatMap(countriesOf));
   const counts: readonly (readonly [string, string, number])[] = [
     ['The package covers ', ' area codes in ', areas.length],
     [' area codes in ', ' countries', divided.size],

@@ -204,6 +204,19 @@ describe('renderPoints', () => {
     expect(renderPoints(page([9, 9, 9, 9]), records)).toBe(page([4, 1, 1, 1]));
   });
 
+  it('counts a territory of the United States as a country with area codes', () => {
+    const sanJuan = { ...DENVER, areaCode: '787', country: 'US', region: 'PR' };
+    const whole: AreaCode = {
+      countryCode: '1',
+      type: 'country',
+      country: 'PR',
+      overlays: [],
+    };
+    expect(renderPoints(page([9, 9, 9, 9]), [sanJuan, whole])).toBe(
+      page([1, 2, 0, 1]),
+    );
+  });
+
   it('stops when the page no longer has the words around a count', () => {
     expect(() => renderPoints('Many area codes.', [DENVER])).toThrow(
       'site/pages/overview/overview.md has no text like',
