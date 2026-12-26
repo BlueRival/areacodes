@@ -225,13 +225,13 @@ function planOf(
 ): Plan {
   if (country === undefined) {
     throw new InvalidInputError(
-      `"${phoneNumber}" does not say its country: start it with + and the country code, or give the option country`,
+      `"${phoneNumber}" has no country. Start it with + and the country code, or pass the country, for example { country: 'US' }`,
     );
   }
   const plan = byCountry.get(country);
   if (plan === undefined) {
     throw new InvalidInputError(
-      `Not the ISO 3166-1 alpha-2 code of a country with phone numbers: "${country}"`,
+      `"${country}" is not a country code that areacodes knows. Pass two capital letters, such as 'US', or 'GB' for the United Kingdom`,
     );
   }
   return plan;

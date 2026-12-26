@@ -9,7 +9,7 @@ import {
 
 const SOURCE = [
   'const fine = 1;',
-  'get(); // does not compile: get() takes an area code',
+  'find(); // does not compile: find() takes a query',
   'lookup(5551234); // does not compile: a phone number is text',
   'export { fine };',
 ].join('\n');

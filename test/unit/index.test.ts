@@ -2,10 +2,8 @@
 
 import { describe, expect, it } from 'vitest';
 import {
-  all,
   type AreaCode,
   find,
-  get,
   InvalidInputError,
   lookup,
   nearest,
@@ -19,9 +17,9 @@ const named = (records: readonly AreaCode[]): readonly string[] =>
       .join(' '),
   );
 
-describe('all and get', () => {
+describe('find', () => {
   it('returns the whole dataset, one record per area code and country', async () => {
-    const records = await all();
+    const records = await find({});
     const unique = new Set(
       records.map(({ countryCode, areaCode, country }) =>
         JSON.stringify([countryCode, areaCode, country]),
@@ -37,7 +35,7 @@ describe('all and get', () => {
     expect(names.size).toBe(countries.length);
     expect(countries.length).toBeGreaterThan(240);
     expect(countries.every(record => record.areaCode === undefined)).toBe(true);
-    const everyone = await all();
+    const everyone = await find({});
     expect(
       everyone.every(
         ({ country }) => country === undefined || names.has(country),
@@ -45,24 +43,15 @@ describe('all and get', () => {
     ).toBe(true);
   });
 
-  it('are find with other words', async () => {
-    expect(await all()).toEqual(await find({}));
-    expect(await get('20')).toEqual(await find({ areaCode: '20' }));
-    expect(await get('20', { country: 'GB' })).toEqual(
-      await find({ areaCode: '20', country: 'GB' }),
-    );
-    expect(named(await find({ areaCode: '20', country: 'GB' }))).toEqual([
-      '+44 20 GB London',
-    ]);
-  });
-
-  it('gets the records of an area code', async () => {
-    expect(await get('303', { countryCode: '1' })).toMatchObject([
+  it('finds the places that have an area code', async () => {
+    expect(await find({ areaCode: '303', countryCode: '1' })).toMatchObject([
       { areaCode: '303', type: 'geographic', country: 'US', region: 'CO' },
     ]);
-    expect(named(await get('20'))).toContain('+44 20 GB London');
-    expect(named(await get('20'))).toContain('+31 20 NL Amsterdam');
-    expect(await get('99999')).toEqual([]);
+    expect(named(await find({ areaCode: '20' }))).toContain('+44 20 GB London');
+    expect(named(await find({ areaCode: '20' }))).toContain(
+      '+31 20 NL Amsterdam',
+    );
+    expect(await find({ areaCode: '99999' })).toEqual([]);
   });
 });
 
@@ -140,7 +129,7 @@ describe('lookup', () => {
     await expect(lookup('303 555 0100')).rejects.toMatchObject({
       name: 'InvalidInputError',
       message:
-        '"303 555 0100" does not say its country: start it with + and the country code, or give the option country',
+        '"303 555 0100" has no country. Start it with + and the country code, or pass the country, for example { country: \'US\' }',
     });
   });
 });

@@ -1,9 +1,11 @@
 // The types of the records and of the questions the library answers.
 
 /**
- * geographic: the code serves one area. toll-free: 800, 833, 844 and the others like them.
- * non-geographic: a code for a service, not for a place, such as 500 or 900.
- * country: the record of a whole country, which has no area code.
+ * What kind of number it is, and so what you can know about it.
+ * - geographic: the area code belongs to a place, so you can know its state and city.
+ * - country: only the country is known, as for most mobile numbers.
+ * - toll-free: the caller does not pay, as with 800 numbers. It belongs to no place.
+ * - non-geographic: a special number, such as a 900 number. It belongs to no place.
  */
 export type AreaCodeType =
   'geographic' | 'non-geographic' | 'toll-free' | 'country';
@@ -15,55 +17,60 @@ export interface Location {
 }
 
 /**
- * One area code, or a whole country. A field that a code does not have, such as the city of a
- * toll-free code, or that is not known, is left out.
+ * An area code and its place, or a country as a whole. A field is undefined when we do not know
+ * it, or when there is nothing to know, such as the city of a toll-free number.
  */
 export interface AreaCode {
-  /** The country code, as text and with no plus sign: '1', '44'. */
+  /** The country code, without the plus sign: '1' for the United States, '44' for the United Kingdom. */
   readonly countryCode: string;
-  /** The digits of the area code, as text and with no prefix: '303', or '20' for London. */
+  /** The area code: '303' for Denver, '20' for London. Undefined for a country as a whole. */
   readonly areaCode?: string;
   readonly type: AreaCodeType;
-  /** ISO 3166-1 alpha-2 code of the country: 'US', 'CA', 'JM'. */
+  /** The country, as its two-letter ISO 3166-1 code: 'US', 'CA', 'JM'. */
   readonly country?: string;
-  /** The ISO 3166-2 code of the state or province, without the country: 'CO', 'ON'. */
+  /** The short code of the state or province: 'CO' for Colorado, 'ON' for Ontario. */
   readonly region?: string;
   /** The name of the state or province: 'Colorado', 'Ontario'. */
   readonly regionName?: string;
-  /** The main city the code serves, or the place it is named after. */
+  /** The largest city that uses this area code. Smaller towns around it often use the same one. */
   readonly city?: string;
-  /** The middle of the area the code serves, or of the country. */
+  /** The middle of the area that uses this code. It is not where the phone is. */
   readonly location?: Location;
-  /** The other codes that serve the same area. Known in +1 only. */
+  /** Other area codes for the same place: ['720', '983'] for 303 in Denver. Known for country code 1 only. */
   readonly overlays: readonly string[];
 }
 
-/** Which area codes to return. Every field given must match; a field left out matches all. */
+/** What you are looking for. With several fields, all of them have to be true. */
 export interface Query {
-  /** Without the 0 that people dial in front of it: '20' for London. */
+  /** The area code, without the 0 that people write in front of it: '20' for London. */
   readonly areaCode?: string;
+  /** Only places, only toll-free numbers, and so on: 'geographic', 'toll-free'. */
   readonly type?: AreaCodeType;
+  /** The country code, without the plus sign. '1' gives the United States, Canada and much of the Caribbean. */
   readonly countryCode?: string;
+  /** The country, as its two-letter ISO 3166-1 code: 'US', 'GB'. */
   readonly country?: string;
+  /** The short code of the state or province: 'CO'. Pass `country` too: other countries use the same codes. */
   readonly region?: string;
-  /** Matched without regard to upper and lower case. */
+  /** The name of the city, in upper or lower case. Works for the largest city of an area code only. */
   readonly city?: string;
 }
 
-/** How lookup reads a number that does not say its country. */
+/** What `lookup` needs to know about a number that does not start with +. */
 export interface LookupOptions {
-  /** ISO 3166-1 alpha-2 code of the country the number is dialed in: 'US', 'GB'. */
+  /** The country of the person who wrote the number, as its two-letter ISO 3166-1 code: 'US', 'GB'. */
   readonly country?: string;
 }
 
-/** Which area codes nearest returns: those that match the query, at most `limit` of them. */
+/** How many area codes `nearest` gives you, and which ones it may choose from. */
 export interface NearestOptions extends Query {
-  /** A whole number of 1 or more. Left out: every match. */
+  /** How many area codes you want: 1 or more. Without it, you get all of them, which is slow. */
   readonly limit?: number;
 }
 
-/** An area code, and how far the middle of its area is from the point asked about. */
+/** An area code, and how far away it is. */
 export interface Nearby {
   readonly areaCode: AreaCode;
+  /** Kilometers from your point to the middle of the area that uses this code. */
   readonly distanceKm: number;
 }

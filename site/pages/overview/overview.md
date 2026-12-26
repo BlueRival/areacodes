@@ -6,7 +6,7 @@ The package includes the area codes, so your app can look up a phone number with
 
 ### Reads numbers as people write them
 
-You can leave spaces, dots, dashes, brackets and a leading `0` in a phone number. Unless it starts with `+` and the country code, use `country` to say where you're dialing from. If the text isn't a phone number, `lookup` rejects with `InvalidInputError`.
+You can leave spaces, dots, dashes, brackets and a leading `0` in a phone number. Unless it starts with `+` and the country code, use `country` to say where you're dialing from. If the text isn't a phone number, you get an error that says so.
 
 ### Covers every country
 
@@ -14,7 +14,7 @@ The package covers 17576 area codes in 182 countries and territories. In the oth
 
 ### Finds the area codes near a place
 
-Give `nearest` a latitude and longitude. You get the closest area codes first, with the distance to each one in kilometers. The search skips codes without a known location.
+Give `nearest` a latitude and longitude. You get the closest area codes first, with the distance to each one in kilometers. 1 in 4 area codes has no known location, so it is never in the list.
 
 ### Weekly checks for changes
 

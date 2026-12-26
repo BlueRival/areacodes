@@ -63,11 +63,9 @@ describe('readPhoneNumber', () => {
     expect(() => read('555-1234', 'US')).toThrow(
       'Not a phone number: "555-1234"',
     );
-    expect(() => read('303 555 0100')).toThrow(
-      '"303 555 0100" does not say its country',
-    );
+    expect(() => read('303 555 0100')).toThrow('"303 555 0100" has no country');
     expect(() => read('303 555 0100', 'us')).toThrow(
-      'Not the ISO 3166-1 alpha-2 code of a country with phone numbers: "us"',
+      '"us" is not a country code that areacodes knows',
     );
   });
 

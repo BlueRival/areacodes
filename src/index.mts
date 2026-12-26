@@ -5,11 +5,9 @@
 
 import * as areaCodes from './index.js';
 
-export const { all, find, get, InvalidInputError, lookup, nearest } = areaCodes;
+export const { find, InvalidInputError, lookup, nearest } = areaCodes;
 export default Object.freeze({
-  all,
   find,
-  get,
   InvalidInputError,
   lookup,
   nearest,

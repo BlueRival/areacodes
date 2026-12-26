@@ -224,13 +224,6 @@ function withKeys(index: Index, keys: readonly string[]): Records {
 export const find = (index: Index, query: Query): Records =>
   withKeys(index, keysOf(query));
 
-/** The records of the area code that match every field of the query. */
-export const findCode = (
-  index: Index,
-  areaCode: string,
-  query: Query,
-): Records => withKeys(index, [`areaCode:${areaCode}`, ...keysOf(query)]);
-
 /** The records a phone number belongs to: of its area code, or else of its country. */
 export function ofNumber(index: Index, number: PhoneNumber): Records {
   const { countryCode } = number;
@@ -252,7 +245,7 @@ export function ofNumber(index: Index, number: PhoneNumber): Records {
 function checkLimit(limit: number | undefined): void {
   if (limit !== undefined && !(Number.isInteger(limit) && limit >= 1)) {
     throw new InvalidInputError(
-      `limit is a whole number of 1 or more, not ${String(limit)}`,
+      `limit has to be a whole number of 1 or more, and it is ${String(limit)}`,
     );
   }
 }

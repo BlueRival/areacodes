@@ -19,5 +19,5 @@ areacodes and of Node.js, what goes wrong, and, if you can, the steps to reprodu
 
 | Version     | Security fixes              |
 | ----------- | --------------------------- |
-| 1           | Yes, in the latest release. |
-| 0 and older | No.                         |
+| 2           | Yes, in the latest release. |
+| 1 and older | No. Upgrade to version 2.   |

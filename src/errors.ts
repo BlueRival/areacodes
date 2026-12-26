@@ -1,6 +1,9 @@
 // The one error the library throws on purpose.
 
-/** The input cannot be what the function asks for: a phone number, a point, a limit. */
+/**
+ * A phone number, a country, a point or a limit that you passed is wrong. `message` says what is
+ * wrong with it.
+ */
 export class InvalidInputError extends Error {
   public override readonly name = 'InvalidInputError';
 }
