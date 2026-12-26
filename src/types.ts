@@ -40,6 +40,8 @@ export interface AreaCode {
 
 /** Which area codes to return. Every field given must match; a field left out matches all. */
 export interface Query {
+  /** Without the 0 that people dial in front of it: '20' for London. */
+  readonly areaCode?: string;
   readonly type?: AreaCodeType;
   readonly countryCode?: string;
   readonly country?: string;

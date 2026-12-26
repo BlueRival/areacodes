@@ -45,6 +45,17 @@ describe('all and get', () => {
     ).toBe(true);
   });
 
+  it('are find with other words', async () => {
+    expect(await all()).toEqual(await find({}));
+    expect(await get('20')).toEqual(await find({ areaCode: '20' }));
+    expect(await get('20', { country: 'GB' })).toEqual(
+      await find({ areaCode: '20', country: 'GB' }),
+    );
+    expect(named(await find({ areaCode: '20', country: 'GB' }))).toEqual([
+      '+44 20 GB London',
+    ]);
+  });
+
   it('gets the records of an area code', async () => {
     expect(await get('303', { countryCode: '1' })).toMatchObject([
       { areaCode: '303', type: 'geographic', country: 'US', region: 'CO' },
