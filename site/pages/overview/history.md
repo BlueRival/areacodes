@@ -1,3 +1,7 @@
+## 2.0.4 - 2026-12-26
+
+- Internal: the pre-commit hook runs the tests.
+
 ## 2.0.3 - 2026-12-26
 
 - Internal: the text of the web page is clearer.
