@@ -146,10 +146,14 @@ export function renderPoints(
   const countries = new Set(records.flatMap(({ country }) => country ?? []));
   const divided = new Set(areas.flatMap(({ country }) => country ?? []));
   const counts: readonly (readonly [string, string, number])[] = [
-    ['It knows ', ' area codes in ', areas.length],
+    ['The package covers ', ' area codes in ', areas.length],
     [' area codes in ', ' countries', divided.size],
-    ['The other ', ' countries have none', countries.size - divided.size],
-    ['dot for each of the ', ' area codes', dotsOf(records).length],
+    [
+      'In the other ',
+      ' countries, phone numbers have no area code',
+      countries.size - divided.size,
+    ],
+    ['marks one of the ', ' area codes', dotsOf(records).length],
   ];
   return counts.reduce(
     (page, [before, after, count]) => withCount(page, [before, after], count),
