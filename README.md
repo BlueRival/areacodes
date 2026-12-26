@@ -267,14 +267,14 @@ await find({});
 
 Each result is a [record](#the-record). You get those that match every field you give:
 
-| Field         | What to give                                                                                                         | Example       |
-| ------------- | -------------------------------------------------------------------------------------------------------------------- | ------------- |
-| `areaCode`    | The area code, without the `0` that people write in front of it. Many countries can have the same one                | `'20'`        |
-| `country`     | The two-letter code of the country                                                                                   | `'US'`        |
-| `region`      | The code of the state or province. Give `country` too, because other countries use the same codes                    | `'CO'`        |
-| `city`        | The name of the city, in upper or lower case. It finds an area code only by its main city, the one in the record     | `'toronto'`   |
-| `countryCode` | The country code. Countries can share one: `'1'` gives the United States, Canada and many countries of the Caribbean | `'1'`         |
-| `type`        | One of the four [types](#the-record)                                                                                 | `'toll-free'` |
+| Field         | What to give                                                                                                                                      | Example       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| `areaCode`    | The area code, without the `0` that people write in front of it. Many countries can have the same one                                             | `'20'`        |
+| `country`     | The two-letter code of the country. Puerto Rico, Guam and the other US territories have their own, such as `'PR'`, and are also found with `'US'` | `'US'`        |
+| `region`      | The code of the state or province. Give `country` too, because other countries use the same codes                                                 | `'CO'`        |
+| `city`        | The name of the city, in upper or lower case. It finds an area code only by its main city, the one in the record                                  | `'toronto'`   |
+| `countryCode` | The country code. Countries can share one: `'1'` gives the United States, Canada and many countries of the Caribbean                              | `'1'`         |
+| `type`        | One of the four [types](#the-record)                                                                                                              | `'toll-free'` |
 
 ## nearest()
 

@@ -198,7 +198,7 @@ export function buildIndex(
   const all = Object.freeze(records.map(frozen).toSorted(byCode));
   return {
     all,
-    byKey: groupBy(all, keysOf),
+    byKey: groupBy(all, keysOfRecord),
     byPrefix: prefixesByCode(all, routes),
     byLatitude: placed(all),
   };
