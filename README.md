@@ -56,10 +56,9 @@ const near = await nearest(
 | Export                                    | What it does                                                           |
 | ----------------------------------------- | ---------------------------------------------------------------------- |
 | [`lookup`](#lookup)                       | Resolves to the area code or country of a phone number.                |
-| [`get`](#get)                             | Resolves to the records of an area code, in every country that has it. |
 | [`find`](#find)                           | Resolves to the records that match a query.                            |
 | [`nearest`](#nearest)                     | Resolves to the area codes nearest to a point, with their distance.    |
-| [`all`](#all)                             | Resolves to every record.                                              |
+| [`get`](#get), [`all`](#all)              | Deprecated: use `find`.                                                |
 | [`InvalidInputError`](#invalidinputerror) | The error a function rejects with when its input cannot be what it is. |
 
 ## Usage
@@ -67,20 +66,13 @@ const near = await nearest(
 **TypeScript, and JavaScript in ES modules:**
 
 ```typescript
-import { all, get, lookup, find, nearest, InvalidInputError } from 'areacodes';
+import { lookup, find, nearest, InvalidInputError } from 'areacodes';
 ```
 
 **JavaScript in CommonJS:**
 
 ```javascript
-const {
-  all,
-  get,
-  lookup,
-  find,
-  nearest,
-  InvalidInputError,
-} = require('areacodes');
+const { lookup, find, nearest, InvalidInputError } = require('areacodes');
 ```
 
 The examples below use no type annotations, so they are the same in TypeScript and JavaScript. In CommonJS, put `await`
@@ -157,6 +149,8 @@ compares the two. areacodes does not say whether a number is in use, or whether 
 
 ### get()
 
+Deprecated: use [`find({ areaCode })`](#find), which gives the same list. Version 3 removes `get()`.
+
 ```typescript
 await get('212', { countryCode: '1' });
 // [{ countryCode: '1', areaCode: '212', type: 'geographic', country: 'US', region: 'NY', regionName: 'New York',
@@ -181,16 +175,20 @@ await find({ country: 'US', region: 'CO' });
 await find({ city: 'toronto' });
 // the records of 416, 437, 647 and 942
 
+await find({ areaCode: '20' });
+// London, Amsterdam, Nairobi and the others with this area code
+
 await find({ countryCode: '44', type: 'country' });
 // the records of Great Britain, Guernsey, the Isle of Man and Jersey
 ```
 
 Resolves to the records that match every field of the query, sorted by country code and then by area code. A field left
-out matches everything, so an empty query matches every record, as `all()` does.
+out matches everything, so `find({})` gives every record.
 
 | Field         | Matches                                                                                                     |
 | ------------- | ----------------------------------------------------------------------------------------------------------- |
 | `type`        | `'geographic'`, `'toll-free'`, `'non-geographic'` or `'country'`                                            |
+| `areaCode`    | Area code, without the 0 that people dial in front of it: `'20'` for London                                 |
 | `countryCode` | Country code, such as `'1'` or `'44'`                                                                       |
 | `country`     | ISO 3166-1 alpha-2 code, such as `'US'` or `'GB'`                                                           |
 | `region`      | ISO 3166-2 code without the country, such as `'CO'`. Give `country` too: other countries use the same codes |
@@ -219,6 +217,8 @@ Rejects with `InvalidInputError` when the point is not on the earth, or when `li
 more.
 
 ### all()
+
+Deprecated: use [`find({})`](#find), which gives the same list. Version 3 removes `all()`.
 
 ```typescript
 const everything = await all();

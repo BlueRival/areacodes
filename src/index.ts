@@ -28,7 +28,10 @@ const INDEX = Promise.resolve(RECORDS).then(records =>
   search.buildIndex(records, ROUTES),
 );
 
-/** Every area code and every country, by country code and then by area code. */
+/**
+ * Every area code and every country, by country code and then by area code.
+ * @deprecated Use `find({})`, which gives the same list. Version 3 removes `all`.
+ */
 export async function all(): Promise<readonly AreaCode[]> {
   const index = await INDEX;
   return index.all;
@@ -37,6 +40,7 @@ export async function all(): Promise<readonly AreaCode[]> {
 /**
  * The records of an area code, such as '303', in every country that has it, or in those that
  * match the query. An empty list when there is none.
+ * @deprecated Use `find({ areaCode })`, which gives the same list. Version 3 removes `get`.
  */
 export async function get(
   areaCode: string,
