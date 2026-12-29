@@ -1,3 +1,7 @@
+## 2.2.1 - 2026-12-29
+
+- The area code data is updated from its sources. change_scope: revision
+
 ## 2.2.0 - 2026-12-26
 
 - Removed: `get()` and `all()`. Use `find({ areaCode: '20' })` and `find({})`, which give the same lists.
