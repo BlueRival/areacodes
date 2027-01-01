@@ -1,5 +1,9 @@
 # Change log
 
+## 2.2.2 - 2027-01-01
+
+- SECURITY.md says that version 0 is strictly for non-production use, and that all our software is used at your own risk and has no warranty.
+
 ## 2.2.1 - 2026-12-29
 
 - The area code data is updated from its sources. change_scope: revision
